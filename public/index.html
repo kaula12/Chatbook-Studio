@@ -95,6 +95,13 @@
     .cloud-pill.ready { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
     .cloud-pill.uploading { background: #fef3c7; color: #92400e; border-color: #fde68a; }
     .cloud-pill.error { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+    .save-pill {
+      font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+      background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe;
+    }
+    .save-pill.saving { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .save-pill.saved { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
 
     /* Sub Toolbar */
     .subtoolbar {
@@ -481,8 +488,16 @@
     .cover-sub-input, .cover-sub-print {
       font-size: 11pt; text-align: center;
       background: transparent; border: 1px dashed transparent;
-      width: 100%; outline: none; color: inherit; opacity: 0.85;
+      width: 100%; outline: none; color: inherit; opacity: 0.88;
     }
+    .cover-blurb-input, .cover-blurb-print {
+      font-family: var(--book-font);
+      font-size: 10.5pt; line-height: 1.6; text-align: center;
+      background: transparent; border: 1px dashed transparent;
+      width: 92%; min-height: 90px; resize: none; outline: none;
+      color: inherit; opacity: 0.9; white-space: pre-wrap;
+    }
+    .cover-blurb-input:hover, .cover-blurb-input:focus { border-color: rgba(109,27,123,0.4); }
     .cover-photo-preview {
       max-width: 72mm; max-height: 72mm; object-fit: cover;
       border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.18);
@@ -515,19 +530,72 @@
       font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--brand);
     }
     .dedication-tab.active { background: var(--brand-light); }
+    .dedication-sheet-body {
+      position: relative; z-index: 3;
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column; gap: 10px;
+    }
     .dedication-textarea {
-      width: 100%; height: 100%; border: none; outline: none; resize: none;
+      width: 100%; flex: 1; min-height: 0; border: none; outline: none; resize: none;
       background: transparent; font-family: var(--book-font); font-size: 11pt;
-      line-height: 1.7; color: #222;
+      line-height: 28px; color: #222; padding: 0;
     }
     .paper-lined {
-      background-image: repeating-linear-gradient(transparent, transparent 27px, #d8d3cc 28px);
-      background-position-y: 8px;
+      background-color: #ffffff;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 27px,
+        #cfc8be 27px,
+        #cfc8be 28px
+      );
+      background-origin: content-box;
     }
     .paper-dotted {
-      background-image: radial-gradient(#c6bfb6 1px, transparent 1px);
+      background-color: #ffffff;
+      background-image: radial-gradient(#bdb5aa 1.15px, transparent 1.15px);
       background-size: 16px 16px;
+      background-origin: content-box;
     }
+    .dedication-video-bar {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center;
+      margin-bottom: 12px; max-width: 760px; width: 100%;
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 12px;
+    }
+    .dedication-video-bar input[type="text"], .dedication-video-bar input[type="url"] {
+      padding: 5px 9px; border: 1px solid var(--border); border-radius: 8px;
+      font-family: inherit; font-size: 12px;
+    }
+    .dedication-qr-card {
+      margin-top: auto;
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(109, 27, 123, 0.22);
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+      flex-shrink: 0;
+    }
+    .dedication-qr-svg {
+      width: 24mm; height: 24mm; flex-shrink: 0;
+      background: #fff; padding: 2px; border-radius: 5px;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+    .dedication-qr-svg svg { width: 100%; height: 100%; display: block; }
+    .dedication-qr-meta { min-width: 0; flex: 1; text-align: left; }
+    .dedication-qr-title {
+      font-family: var(--book-heading-font);
+      font-size: 10.5pt; font-weight: 700; color: #2a1f2d; line-height: 1.3;
+    }
+    .dedication-qr-sub {
+      font-size: 7.5pt; color: #6b6560; margin-top: 3px;
+    }
+    .dedication-qr-status {
+      font-size: 11.5px; font-weight: 600; color: var(--muted);
+    }
+    .dedication-qr-status.ok { color: #065f46; }
+    .dedication-qr-status.err { color: #991b1b; }
 
     /* Progress Toast */
     .progress-bar-wrap {
@@ -588,6 +656,7 @@
       <div class="brand-badge">CB</div>
       <span>ChatBook Studio</span>
       <span id="cloud-status" class="cloud-pill" title="Checks if Cloudflare R2 /api/upload is active">Local Mode</span>
+      <span id="save-status" class="save-pill" title="Your book progress auto-saves locally in this browser. Click to save now.">Auto-Save Ready</span>
     </div>
 
     <div class="workspace-tabs">
@@ -601,6 +670,7 @@
         Import ZIP / Chat
         <input type="file" id="file-import" accept=".zip,.html,.htm,.json,.csv,.txt" hidden />
       </label>
+      <button class="btn" id="btn-reset-project" title="Clear saved progress and start a fresh book">New Book</button>
       <button class="btn" id="btn-export-media" title="Download all videos & voice notes as a ZIP">Media Pack</button>
       <button class="btn btn-primary" id="btn-print">Print / Save A5 PDF</button>
     </div>
@@ -783,6 +853,10 @@
 
     <!-- COVER WORKSPACE -->
     <section class="workspace-view" id="ws-cover">
+      <div class="dedication-tabs" style="margin-bottom:10px;">
+        <button class="dedication-tab active" data-cov-side="front">Front Cover</button>
+        <button class="dedication-tab" data-cov-side="back">Back Cover</button>
+      </div>
       <div class="cover-strip" id="cover-strip">
         <span class="cover-strip-label">Background:</span>
       </div>
@@ -799,6 +873,11 @@
           <input type="file" id="cover-bg-input" accept="image/*" hidden />
         </label>
         <button class="btn btn-sm" id="btn-clear-cover-photo">Clear Photos</button>
+        <button class="btn btn-sm" id="btn-match-front-cover" style="display:none;" title="Copy background, edge pattern & text color from Front Cover">Match Front Style</button>
+        <label id="include-back-cover-wrap" style="font-size:12px; display:none; align-items:center; gap:5px; cursor:pointer;">
+          <input type="checkbox" id="include-back-cover" checked />
+          Include Back Cover in Book
+        </label>
         <label style="font-size:12px; display:flex; align-items:center; gap:6px;">
           Text Color:
           <input type="color" id="cover-text-color" value="#2a1f2d" />
@@ -812,8 +891,9 @@
         <div class="cover-overlay" id="cover-overlay"></div>
         <div class="cover-frame-layer" id="cover-frame-layer"></div>
         <div class="cover-inner" id="cover-inner">
-          <input type="text" class="cover-title-input" id="cover-title" value="Our Chat Story" />
-          <input type="text" class="cover-sub-input" id="cover-subtitle" value="Instagram Memories • 2026" />
+          <input type="text" class="cover-title-input" id="cover-title" value="Our Chat Story" placeholder="Cover Title..." />
+          <input type="text" class="cover-sub-input" id="cover-subtitle" value="Instagram Memories • 2026" placeholder="Subtitle..." />
+          <textarea class="cover-blurb-input" id="cover-blurb" style="display:none;" placeholder="Write a back cover quote, summary, or closing message..."></textarea>
           <img id="cover-photo-img" class="cover-photo-preview" style="display:none;" alt="Cover" />
         </div>
       </div>
@@ -825,21 +905,48 @@
         <button class="dedication-tab active" data-ded="front">Front Page (Dedication)</button>
         <button class="dedication-tab" data-ded="back">Extra Blank / Notes Page</button>
       </div>
-      <div style="display:flex; gap:10px; margin-bottom:12px; align-items:center; flex-wrap:wrap;">
+      <div style="display:flex; gap:10px; margin-bottom:10px; align-items:center; flex-wrap:wrap; justify-content:center;">
         <label style="font-size:12px; display:flex; align-items:center; gap:6px;">
-          <input type="checkbox" id="include-extra-page" checked />
-          Include Extra Blank Page in Book
+          Paper Style:
+          <select id="ded-paper-style" style="padding:5px 8px; border-radius:6px; border:1px solid var(--border); font-size:12px;">
+            <option value="blank">Blank (Plain)</option>
+            <option value="paper-lined">Lined Notebook</option>
+            <option value="paper-dotted">Dotted Journal</option>
+          </select>
         </label>
-        <select id="extra-page-style" style="padding:5px 8px; border-radius:6px; border:1px solid var(--border); font-size:12px;">
-          <option value="blank">Blank (Handwriting)</option>
-          <option value="paper-lined" selected>Lined Notebook</option>
-          <option value="paper-dotted">Dotted Journal</option>
-        </select>
+        <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" id="include-extra-page" checked />
+          Include Extra Notes Page in Book
+        </label>
       </div>
+
+      <!-- Dedication Personal Video QR Bar (shown on Front Dedication tab) -->
+      <div class="dedication-video-bar" id="dedication-video-bar">
+        <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+          🎬 Upload Dedication Video
+          <input type="file" id="ded-video-input" accept="video/*,audio/*" hidden />
+        </label>
+        <input type="text" id="ded-video-caption" value="Scan to watch a special message for you ❤️" placeholder="Sweet QR caption..." style="flex:1; min-width:190px;" />
+        <input type="url" id="ded-video-url" placeholder="Or paste video URL..." style="width:170px;" />
+        <button class="btn btn-sm" id="btn-remove-ded-video" style="display:none;">Remove Video</button>
+        <span class="dedication-qr-status" id="ded-video-status"></span>
+      </div>
+
       <div class="a5-page" id="dedication-preview" style="padding:18mm;">
         <div class="page-frame-layer" id="dedication-frame-layer"></div>
-        <textarea class="dedication-textarea" id="dedication-text" style="position:relative; z-index:3;" placeholder="Write a personal dedication here..."></textarea>
-        <textarea class="dedication-textarea paper-lined" id="extra-page-text" style="display:none; position:relative; z-index:3;" placeholder="Leave blank for handwriting after printing, or type a note here..."></textarea>
+        <div class="dedication-sheet-body" id="dedication-front-body">
+          <textarea class="dedication-textarea" id="dedication-text" placeholder="Write a personal dedication here..."></textarea>
+          <div class="dedication-qr-card" id="dedication-qr-card" style="display:none;">
+            <div class="dedication-qr-svg" id="dedication-qr-svg"></div>
+            <div class="dedication-qr-meta">
+              <div class="dedication-qr-title" id="dedication-qr-title">Scan to watch a special message for you ❤️</div>
+              <div class="dedication-qr-sub" id="dedication-qr-sub">Point your phone camera at the QR code to play</div>
+            </div>
+          </div>
+        </div>
+        <div class="dedication-sheet-body" id="dedication-back-body" style="display:none;">
+          <textarea class="dedication-textarea" id="extra-page-text" placeholder="Leave blank for handwriting after printing, or type a note here..."></textarea>
+        </div>
       </div>
     </section>
 
@@ -1000,11 +1107,306 @@
       document.getElementById('status-banner').classList.remove('show');
     }
 
+    function debounce(fn, ms = 120) {
+      let timer = null;
+      return function (...args) {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn.apply(this, args), ms);
+      };
+    }
+
+    function rafSchedule(fn) {
+      let rafId = 0;
+      return function (...args) {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          fn.apply(this, args);
+        });
+      };
+    }
+
+    function nextFrame() {
+      return new Promise(resolve => requestAnimationFrame(resolve));
+    }
+
+    /* ============================================================
+       1B. INDEXEDDB PERSISTENCE (SAVES PROGRESS, EDITS & MEDIA BLOBS)
+       ============================================================ */
+    const ProjectStore = (() => {
+      const DB_NAME = 'chatbook_studio_v1';
+      const DB_VERSION = 1;
+      let dbPromise = null;
+
+      function open() {
+        if (dbPromise) return dbPromise;
+        if (typeof indexedDB === 'undefined') {
+          return Promise.reject(new Error('IndexedDB not supported'));
+        }
+        dbPromise = new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+            if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error('Failed to open IndexedDB'));
+        });
+        return dbPromise;
+      }
+
+      async function saveState(snapshot) {
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('meta', 'readwrite');
+          tx.objectStore('meta').put(snapshot, 'project_state');
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function loadState() {
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('meta', 'readonly');
+          const req = tx.objectStore('meta').get('project_state');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function putBlob(key, blob) {
+        if (!blob) return;
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('blobs', 'readwrite');
+          tx.objectStore('blobs').put(blob, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function putBlobsBatch(pairs) {
+        if (!pairs || !pairs.length) return;
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('blobs', 'readwrite');
+          const store = tx.objectStore('blobs');
+          for (const [k, b] of pairs) {
+            if (b) store.put(b, k);
+          }
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function getBlob(key) {
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('blobs', 'readonly');
+          const req = tx.objectStore('blobs').get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function deleteBlob(key) {
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('blobs', 'readwrite');
+          tx.objectStore('blobs').delete(key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function clearChatMediaBlobs() {
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('blobs', 'readwrite');
+          const store = tx.objectStore('blobs');
+          const req = store.openKeyCursor();
+          req.onsuccess = e => {
+            const cursor = e.target.result;
+            if (!cursor) return;
+            const k = String(cursor.key);
+            if (k.startsWith('media:') || k === 'asset:source_zip') {
+              store.delete(cursor.key);
+            }
+            cursor.continue();
+          };
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function getAllChatMediaBlobs() {
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const out = {};
+          const tx = db.transaction('blobs', 'readonly');
+          const req = tx.objectStore('blobs').openCursor();
+          req.onsuccess = e => {
+            const cursor = e.target.result;
+            if (!cursor) { resolve(out); return; }
+            const k = String(cursor.key);
+            if (k.startsWith('media:')) {
+              out[k.slice('media:'.length)] = cursor.value;
+            }
+            cursor.continue();
+          };
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function clearAll() {
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(['meta', 'blobs'], 'readwrite');
+          tx.objectStore('meta').clear();
+          tx.objectStore('blobs').clear();
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      return {
+        open,
+        saveState,
+        loadState,
+        putBlob,
+        putBlobsBatch,
+        getBlob,
+        deleteBlob,
+        clearChatMediaBlobs,
+        getAllChatMediaBlobs,
+        clearAll
+      };
+    })();
+
+    function setSaveStatus(label, cls = '') {
+      const pill = document.getElementById('save-status');
+      if (!pill) return;
+      pill.textContent = label;
+      pill.className = `save-pill ${cls}`.trim();
+    }
+
+    let isRestoringProject = false;
+
+    function buildProjectSnapshot() {
+      const mediaMeta = {};
+      Object.entries(state.mediaFiles).forEach(([k, v]) => {
+        if (!v) return;
+        mediaMeta[k] = {
+          type: v.type || 'photo',
+          name: v.name || getBasename(k),
+          cloudUrl: v.cloudUrl || ''
+        };
+      });
+
+      return {
+        version: 1,
+        savedAt: Date.now(),
+        sourceFileName: state.sourceFileName || '',
+        hasImportedChat: Boolean(state.hasImportedChat),
+        bookId: state.bookId,
+        activeThread: state.activeThread,
+        threads: state.threads,
+        participants: state.participants,
+        mediaMeta,
+        cover: {
+          activeSide: state.cover.activeSide,
+          includeBack: state.cover.includeBack,
+          front: {
+            preset: state.cover.front.preset,
+            title: state.cover.front.title,
+            subtitle: state.cover.front.subtitle,
+            blurb: state.cover.front.blurb,
+            wash: state.cover.front.wash,
+            frameId: state.cover.front.frameId,
+            textColor: state.cover.front.textColor,
+            hasPhoto: Boolean(state.cover.front.photoUrl),
+            hasBg: Boolean(state.cover.front.bgUrl)
+          },
+          back: {
+            preset: state.cover.back.preset,
+            title: state.cover.back.title,
+            subtitle: state.cover.back.subtitle,
+            blurb: state.cover.back.blurb,
+            wash: state.cover.back.wash,
+            frameId: state.cover.back.frameId,
+            textColor: state.cover.back.textColor,
+            hasPhoto: Boolean(state.cover.back.photoUrl),
+            hasBg: Boolean(state.cover.back.bgUrl)
+          }
+        },
+        dedication: {
+          front: state.dedication.front,
+          frontStyle: state.dedication.frontStyle,
+          back: state.dedication.back,
+          includeExtra: state.dedication.includeExtra,
+          extraStyle: state.dedication.extraStyle,
+          activeTab: state.dedication.activeTab,
+          videoName: state.dedication.videoName,
+          videoUrl: state.dedication.videoUrl,
+          videoCaption: state.dedication.videoCaption,
+          hasVideoFile: Boolean(state.dedication.videoFile)
+        },
+        design: {
+          bgPreset: state.design.bgPreset,
+          hasCustomBg: Boolean(state.design.customBgUrl),
+          wash: state.design.wash,
+          frameId: state.design.frameId,
+          applyFrameDedication: state.design.applyFrameDedication,
+          pageSize: state.design.pageSize,
+          font: state.design.font,
+          fontSize: state.design.fontSize,
+          columns: state.design.columns,
+          bubbleStyle: state.design.bubbleStyle,
+          shareMode: state.design.shareMode,
+          hideUnavailableAtt: state.design.hideUnavailableAtt,
+          startDate: state.design.startDate,
+          endDate: state.design.endDate,
+          baseMediaUrl: state.design.baseMediaUrl,
+          autoUploadR2: state.design.autoUploadR2
+        },
+        spreadIndex: state.spreadIndex
+      };
+    }
+
+    async function saveProjectStateNow() {
+      if (isRestoringProject) return;
+      try {
+        setSaveStatus('Saving...', 'saving');
+        await ProjectStore.saveState(buildProjectSnapshot());
+        const now = new Date();
+        setSaveStatus(`Saved ${formatLocalTime(now)} ✓`, 'saved');
+      } catch (err) {
+        setSaveStatus('Save Failed', '');
+      }
+    }
+
+    const scheduleAutoSave = debounce(() => {
+      saveProjectStateNow();
+    }, 650);
+
+    async function saveAssetBlobSafe(key, blob) {
+      try {
+        if (blob) await ProjectStore.putBlob(key, blob);
+        else await ProjectStore.deleteBlob(key);
+      } catch (e) {
+        // QuotaExceededError or private mode — keep app working smoothly
+      }
+    }
+
     /* ============================================================
        2. APP STATE & PRESETS
        ============================================================ */
     const state = {
       bookId: 'book_' + Math.random().toString(36).slice(2, 10),
+      sourceFileName: '',
+      hasImportedChat: false,
       r2Available: false,
       threads: {},         // threadName -> messages[]
       activeThread: 'Sample Chat',
@@ -1014,21 +1416,42 @@
       mediaFiles: {},      // key (normalizedPath or basename) -> { blob, url, type, cloudUrl, name }
       participants: {},    // sender -> { display, align: 'left'|'right', color }
       cover: {
-        preset: 0,
-        title: 'Our Chat Story',
-        subtitle: 'Instagram Memories • 2026',
-        photoUrl: '',
-        bgUrl: '',
-        wash: 0,
-        frameId: 'none',
-        textColor: '#2a1f2d'
+        activeSide: 'front',
+        includeBack: true,
+        front: {
+          preset: 0,
+          title: 'Our Chat Story',
+          subtitle: 'Instagram Memories • 2026',
+          blurb: '',
+          photoUrl: '',
+          bgUrl: '',
+          wash: 0,
+          frameId: 'none',
+          textColor: '#2a1f2d'
+        },
+        back: {
+          preset: 0,
+          title: 'Forever Kept',
+          subtitle: 'Printed with ChatBook Studio',
+          blurb: 'Every laugh, late-night text, and shared memory — bound together in one place.',
+          photoUrl: '',
+          bgUrl: '',
+          wash: 0,
+          frameId: 'none',
+          textColor: '#2a1f2d'
+        }
       },
       dedication: {
         front: 'For every late-night laugh, voice note, and memory we never want to lose.',
+        frontStyle: 'blank',
         back: '',
         includeExtra: true,
         extraStyle: 'paper-lined',
-        activeTab: 'front'
+        activeTab: 'front',
+        videoFile: null,
+        videoName: '',
+        videoUrl: '',
+        videoCaption: 'Scan to watch a special message for you ❤️'
       },
       design: {
         bgPreset: 3, // Warm Ivory default for clean book readability
@@ -1531,6 +1954,7 @@
       const list = [...neededKeys];
       if (!list.length) return;
 
+      const blobsToPersist = [];
       for (let i = 0; i < list.length; i++) {
         const key = list[i];
         const idx = state.zipMediaIndex[key];
@@ -1544,28 +1968,38 @@
           url: URL.createObjectURL(blob),
           type: idx.type,
           name: idx.base,
-          cloudUrl: ''
+          cloudUrl: (state.mediaFiles[key] && state.mediaFiles[key].cloudUrl) || ''
         };
+        blobsToPersist.push([`media:${key}`, blob]);
+      }
+
+      if (blobsToPersist.length) {
+        ProjectStore.putBlobsBatch(blobsToPersist).catch(() => {});
       }
     }
 
-    async function setActiveMessages(msgs, { autoUpload = false } = {}) {
+    async function setActiveMessages(msgs, { autoUpload = false, preserveParticipants = false, preserveSpread = false } = {}) {
       state.messages = msgs;
-      state.participants = {};
+      if (!preserveParticipants) {
+        state.participants = {};
+      }
       const senders = [...new Set(msgs.map(m => m.sender).filter(Boolean))];
       senders.forEach((s, i) => {
-        state.participants[s] = {
-          display: s,
-          align: i % 2 === 0 ? 'left' : 'right',
-          color: PARTICIPANT_COLORS[i % PARTICIPANT_COLORS.length]
-        };
+        if (!state.participants[s]) {
+          state.participants[s] = {
+            display: s,
+            align: i % 2 === 0 ? 'left' : 'right',
+            color: PARTICIPANT_COLORS[i % PARTICIPANT_COLORS.length]
+          };
+        }
       });
 
       await hydrateActiveThreadMedia(msgs);
+      invalidateHeightCache();
       renderParticipantsUI();
       updateMediaCountUI();
-      state.spreadIndex = 0;
-      paginateAndRender();
+      if (!preserveSpread) state.spreadIndex = 0;
+      await paginateAndRender();
 
       if (autoUpload && state.design.autoUploadR2) {
         if (!state.r2Available) await checkCloudStatus();
@@ -1606,8 +2040,14 @@
       showProgress(`Reading ${file.name}...`, 10);
 
       try {
+        await ProjectStore.clearChatMediaBlobs().catch(() => {});
+        state.sourceFileName = file.name;
+        state.hasImportedChat = true;
+
         if (name.endsWith('.zip')) {
           await parseZipArchive(file);
+          // Persist the raw ZIP in the background so switching conversations after reload also works!
+          saveAssetBlobSafe('asset:source_zip', file);
         } else {
           revokeOldMediaUrls();
           let msgs = [];
@@ -1636,6 +2076,7 @@
             showBanner('Tip: You imported a standalone chat file without media folders. Import the full .zip archive so photos, videos, and voice notes can load and upload to R2.', 'warn');
           }
         }
+        await saveProjectStateNow();
       } catch (err) {
         showBanner('Import error: ' + err.message, 'err');
       } finally {
@@ -2258,7 +2699,11 @@
       }
 
       updateMediaCountUI();
-      paginateAndRender();
+      invalidateHeightCache();
+      await paginateAndRender();
+      if (uploaded > 0) {
+        await saveProjectStateNow();
+      }
       return { uploaded, failed, lastError };
     }
 
@@ -2300,7 +2745,7 @@
       return pill;
     }
 
-    function createMessageRowEl(m, { interactive = true } = {}) {
+    function createMessageRowEl(m, { interactive = true, measureOnly = false } = {}) {
       const p = state.participants[m.sender] || { display: m.sender, align: 'left', color: '#00838f' };
 
       const row = document.createElement('div');
@@ -2315,16 +2760,22 @@
       senderEl.textContent = p.display;
       bubble.appendChild(senderEl);
 
-      // Inline Photo
+      // Inline Photo (during height measurement, use lightweight fixed-height box instead of decoding image!)
       if (m.mediaType === 'photo') {
         const entry = getMediaEntry(m);
         const src = m.inlineDataUrl || (entry && entry.url);
         if (src) {
-          const img = document.createElement('img');
-          img.className = 'msg-photo';
-          img.src = src;
-          img.alt = 'Shared photo';
-          bubble.appendChild(img);
+          if (measureOnly) {
+            const ph = document.createElement('div');
+            ph.className = 'msg-photo';
+            bubble.appendChild(ph);
+          } else {
+            const img = document.createElement('img');
+            img.className = 'msg-photo';
+            img.src = src;
+            img.alt = 'Shared photo';
+            bubble.appendChild(img);
+          }
         }
       }
 
@@ -2351,7 +2802,8 @@
           if (shareMode === 'compact-qr' && m.shareUrl) {
             const qrWrap = document.createElement('div');
             qrWrap.className = 'qr-svg-wrap small';
-            qrWrap.innerHTML = QR.makeQR(m.shareUrl);
+            // Skip expensive SVG generation during height measurement (exact 12mm x 12mm box!)
+            if (!measureOnly) qrWrap.innerHTML = QR.makeQR(m.shareUrl);
             card.appendChild(qrWrap);
           }
 
@@ -2400,7 +2852,7 @@
 
           const qrWrap = document.createElement('div');
           qrWrap.className = 'qr-svg-wrap';
-          qrWrap.innerHTML = QR.makeQR(qrUrl);
+          if (!measureOnly) qrWrap.innerHTML = QR.makeQR(qrUrl);
           qrCard.appendChild(qrWrap);
 
           const qrMeta = document.createElement('div');
@@ -2486,13 +2938,18 @@
         editBtn.textContent = '✎';
         editBtn.onclick = () => {
           const next = prompt('Edit message text:', m.text || '');
-          if (next !== null) { m.text = next; paginateAndRender(); }
+          if (next !== null) {
+            m.text = next;
+            invalidateHeightCache();
+            paginateAndRender();
+            scheduleAutoSave();
+          }
         };
 
         const hideBtn = document.createElement('button');
         hideBtn.title = 'Hide';
         hideBtn.textContent = '✕';
-        hideBtn.onclick = () => { m.hidden = true; paginateAndRender(); };
+        hideBtn.onclick = () => { m.hidden = true; paginateAndRender(); scheduleAutoSave(); };
 
         controls.appendChild(editBtn);
         controls.appendChild(hideBtn);
@@ -2503,61 +2960,36 @@
       return row;
     }
 
-    function paginateAndRender() {
-      const msgs = getFilteredMessages();
-      const colsPerPage = Number(state.design.columns);
+    // Performance cache & async time-sliced pagination (prevents UI hangs on 20,000+ message chats)
+    let paginationToken = 0;
+    let activePaginationPromise = Promise.resolve();
+    let cachedLayoutSig = '';
+    let cachedColMaxHeight = 0;
+    let cachedDatePillHeight = 20;
+    let heightCache = new Map(); // msg object -> measured pixel height
 
-      // Build off-screen A5 page with exact live layout geometry to measure true heights
-      const sandbox = document.getElementById('measure-sandbox');
-      sandbox.innerHTML = '';
+    function getLayoutSignature() {
+      const hasFrame = state.design.frameId !== 'none' ? '1' : '0';
+      const hasBaseUrl = state.design.baseMediaUrl ? '1' : '0';
+      return [
+        state.design.pageSize,
+        state.design.columns,
+        state.design.font,
+        state.design.fontSize,
+        state.design.bubbleStyle,
+        state.design.shareMode,
+        hasFrame,
+        hasBaseUrl
+      ].join('|');
+    }
 
-      const page = document.createElement('div');
-      page.className = `a5-page ${state.design.frameId !== 'none' ? 'has-frame' : ''}`;
-      const content = document.createElement('div');
-      content.className = 'page-content-layer';
-      const grid = document.createElement('div');
-      grid.className = `chat-columns ${colsPerPage === 1 ? 'single-col' : ''}`;
-      const col = document.createElement('div');
-      col.className = 'chat-col';
-      col.style.overflow = 'visible'; // Allow measuring elements cleanly
+    function invalidateHeightCache() {
+      cachedLayoutSig = '';
+      heightCache.clear();
+    }
 
-      grid.appendChild(col);
-      content.appendChild(grid);
-      page.appendChild(content);
-      sandbox.appendChild(page);
-
-      // Measure real available inner column height from grid (excludes page padding!)
-      const colMaxHeight = Math.max(100, grid.clientHeight - 6);
+    function packMeasuredPages(msgs, heightsMap, colMaxHeight, datePillHeight, colsPerPage) {
       const ROW_GAP = 3.5;
-
-      // Measure date pill height once
-      const samplePill = createDatePillEl('2026-04-20');
-      col.appendChild(samplePill);
-      const datePillHeight = samplePill.offsetHeight + 4; // includes 2px top + 2px bottom margin
-      col.innerHTML = '';
-
-      // Batch-measure all message row heights without layout thrashing
-      const heights = new Array(msgs.length);
-      const BATCH_SIZE = 250;
-      for (let start = 0; start < msgs.length; start += BATCH_SIZE) {
-        const end = Math.min(msgs.length, start + BATCH_SIZE);
-        const frag = document.createDocumentFragment();
-        const nodes = [];
-        for (let i = start; i < end; i++) {
-          const el = createMessageRowEl(msgs[i], { interactive: false });
-          nodes.push(el);
-          frag.appendChild(el);
-        }
-        col.appendChild(frag);
-        // Single layout read pass for the whole batch
-        for (let j = 0; j < nodes.length; j++) {
-          heights[start + j] = nodes[j].offsetHeight;
-        }
-        col.innerHTML = '';
-      }
-      sandbox.innerHTML = '';
-
-      // Pack columns using real measured heights — zero clipping, zero orphaned date pills!
       const columns = [];
       let currentCol = [];
       let usedHeight = 0;
@@ -2565,8 +2997,9 @@
 
       for (let i = 0; i < msgs.length; i++) {
         const m = msgs[i];
+        const msgH = heightsMap.get(m);
+        if (msgH === undefined) break; // Partial pack for early first-spread paint
         const needsDate = Boolean(m.date && m.date !== lastDate);
-        const msgH = heights[i];
         const neededH =
           (currentCol.length > 0 ? ROW_GAP : 0) +
           (needsDate ? datePillHeight + ROW_GAP : 0) +
@@ -2590,19 +3023,131 @@
 
       if (currentCol.length) columns.push(currentCol);
 
-      state.pages = [];
+      const pages = [];
       for (let i = 0; i < columns.length; i += colsPerPage) {
-        state.pages.push(columns.slice(i, i + colsPerPage));
+        pages.push(columns.slice(i, i + colsPerPage));
       }
-      if (!state.pages.length) state.pages.push([[]]);
+      if (!pages.length) pages.push([[]]);
+      return pages;
+    }
+
+    function paginateAndRender() {
+      activePaginationPromise = runPaginateAndRender();
+      return activePaginationPromise;
+    }
+
+    async function runPaginateAndRender() {
+      const token = ++paginationToken;
+      const msgs = getFilteredMessages();
+      const colsPerPage = Number(state.design.columns);
+      const sig = getLayoutSignature();
+
+      if (sig !== cachedLayoutSig) {
+        heightCache.clear();
+        cachedLayoutSig = sig;
+        cachedColMaxHeight = 0;
+      }
+
+      // Collect messages not yet measured for this layout signature
+      const uncached = [];
+      for (let i = 0; i < msgs.length; i++) {
+        if (!heightCache.has(msgs[i])) uncached.push(msgs[i]);
+      }
+
+      // Fast path: 100% cache hit -> instant repagination in < 5ms with zero DOM reflow!
+      if (!uncached.length && cachedColMaxHeight > 0) {
+        state.pages = packMeasuredPages(msgs, heightCache, cachedColMaxHeight, cachedDatePillHeight, colsPerPage);
+        const maxSpread = Math.max(0, Math.ceil(state.pages.length / 2) - 1);
+        if (state.spreadIndex > maxSpread) state.spreadIndex = maxSpread;
+        document.getElementById('book-stats').textContent =
+          `${msgs.length.toLocaleString()} messages • ${state.pages.length} chat page${state.pages.length === 1 ? '' : 's'}`;
+        document.getElementById('page-jump-input').max = String(state.pages.length);
+        renderSpread();
+        return;
+      }
+
+      // Build off-screen measurement sandbox with exact live page geometry
+      const sandbox = document.getElementById('measure-sandbox');
+      sandbox.innerHTML = '';
+
+      const page = document.createElement('div');
+      page.className = `a5-page ${state.design.frameId !== 'none' ? 'has-frame' : ''}`;
+      const content = document.createElement('div');
+      content.className = 'page-content-layer';
+      const grid = document.createElement('div');
+      grid.className = `chat-columns ${colsPerPage === 1 ? 'single-col' : ''}`;
+      const col = document.createElement('div');
+      col.className = 'chat-col';
+      col.style.overflow = 'visible';
+
+      grid.appendChild(col);
+      content.appendChild(grid);
+      page.appendChild(content);
+      sandbox.appendChild(page);
+
+      cachedColMaxHeight = Math.max(100, grid.clientHeight - 6);
+
+      const samplePill = createDatePillEl('2026-04-20');
+      col.appendChild(samplePill);
+      cachedDatePillHeight = samplePill.offsetHeight + 4;
+      col.innerHTML = '';
+
+      const statsEl = document.getElementById('book-stats');
+      const isLarge = uncached.length > 400;
+      const CHUNK_SIZE = 120;
+      const FRAME_BUDGET_MS = 12; // Keep main thread responsive at ~60fps!
+
+      let idx = 0;
+      let paintedEarly = false;
+
+      while (idx < uncached.length) {
+        if (token !== paginationToken) {
+          sandbox.innerHTML = '';
+          return; // Cancelled by a newer user click!
+        }
+
+        const sliceStart = performance.now();
+        while (idx < uncached.length && performance.now() - sliceStart < FRAME_BUDGET_MS) {
+          const end = Math.min(uncached.length, idx + CHUNK_SIZE);
+          const frag = document.createDocumentFragment();
+          const nodes = [];
+          for (let i = idx; i < end; i++) {
+            const el = createMessageRowEl(uncached[i], { interactive: false, measureOnly: true });
+            nodes.push(el);
+            frag.appendChild(el);
+          }
+          col.appendChild(frag);
+          for (let j = 0; j < nodes.length; j++) {
+            heightCache.set(uncached[idx + j], nodes[j].offsetHeight);
+          }
+          col.innerHTML = '';
+          idx = end;
+        }
+
+        if (isLarge && idx < uncached.length) {
+          if (!paintedEarly && idx >= 120) {
+            // Paint the first spread immediately so the user sees changes on frame 1!
+            state.pages = packMeasuredPages(msgs, heightCache, cachedColMaxHeight, cachedDatePillHeight, colsPerPage);
+            renderSpread();
+            paintedEarly = true;
+          }
+          const pct = Math.round((idx / uncached.length) * 100);
+          statsEl.textContent = `Laying out ${msgs.length.toLocaleString()} messages (${pct}%)...`;
+          await nextFrame();
+        }
+      }
+
+      sandbox.innerHTML = '';
+      if (token !== paginationToken) return;
+
+      state.pages = packMeasuredPages(msgs, heightCache, cachedColMaxHeight, cachedDatePillHeight, colsPerPage);
 
       const maxSpread = Math.max(0, Math.ceil(state.pages.length / 2) - 1);
       if (state.spreadIndex > maxSpread) state.spreadIndex = maxSpread;
 
-      document.getElementById('book-stats').textContent =
+      statsEl.textContent =
         `${msgs.length.toLocaleString()} messages • ${state.pages.length} chat page${state.pages.length === 1 ? '' : 's'}`;
-      const jumpInput = document.getElementById('page-jump-input');
-      jumpInput.max = String(state.pages.length);
+      document.getElementById('page-jump-input').max = String(state.pages.length);
 
       renderSpread();
     }
@@ -2708,7 +3253,8 @@
         nameInput.type = 'text';
         nameInput.value = p.display;
         nameInput.style.cssText = 'flex:1; padding:5px 8px; border:1px solid #ddd; border-radius:6px; font-size:12px;';
-        nameInput.oninput = e => { p.display = e.target.value; renderSpread(); };
+        const scheduleSpread = rafSchedule(renderSpread);
+        nameInput.oninput = e => { p.display = e.target.value; scheduleSpread(); scheduleAutoSave(); };
         topRow.appendChild(nameInput);
 
         ['left', 'right'].forEach(side => {
@@ -2719,7 +3265,7 @@
           radio.name = `al_${idx}`;
           radio.value = side;
           radio.checked = p.align === side;
-          radio.onchange = () => { p.align = side; renderSpread(); };
+          radio.onchange = () => { p.align = side; renderSpread(); scheduleAutoSave(); };
           lbl.appendChild(radio);
           lbl.appendChild(document.createTextNode(side === 'left' ? ' Left' : ' Right'));
           topRow.appendChild(lbl);
@@ -2730,7 +3276,7 @@
         PARTICIPANT_COLORS.forEach(c => {
           const sw = document.createElement('span');
           sw.style.cssText = `width:20px; height:20px; border-radius:4px; background:${c}; cursor:pointer; border:${p.color === c ? '2px solid #000' : '1px solid rgba(0,0,0,0.1)'};`;
-          sw.onclick = () => { p.color = c; renderParticipantsUI(); renderSpread(); };
+          sw.onclick = () => { p.color = c; renderParticipantsUI(); renderSpread(); scheduleAutoSave(); };
           colorRow.appendChild(sw);
         });
 
@@ -2748,12 +3294,120 @@
         `${mediaMsgs.length} videos/voice notes (${uploadedCount} with active QR) • ${shareCount} shared Reels/Posts`;
     }
 
-    function renderDedicationFrame() {
+    function getActiveCover() {
+      return state.cover.activeSide === 'back' ? state.cover.back : state.cover.front;
+    }
+
+    function renderDedicationView() {
+      const isFront = state.dedication.activeTab === 'front';
+      const preview = document.getElementById('dedication-preview');
+      const frontBody = document.getElementById('dedication-front-body');
+      const backBody = document.getElementById('dedication-back-body');
+      const videoBar = document.getElementById('dedication-video-bar');
+      const styleSelect = document.getElementById('ded-paper-style');
+
+      frontBody.style.display = isFront ? 'flex' : 'none';
+      backBody.style.display = isFront ? 'none' : 'flex';
+      videoBar.style.display = isFront ? 'flex' : 'none';
+
+      // Apply selected paper style (Blank / Lined / Dotted) directly to the visible page!
+      const activeStyle = isFront ? state.dedication.frontStyle : state.dedication.extraStyle;
+      styleSelect.value = activeStyle;
+      preview.classList.remove('paper-lined', 'paper-dotted');
+      if (activeStyle === 'paper-lined' || activeStyle === 'paper-dotted') {
+        preview.classList.add(activeStyle);
+      }
+
+      // Edge pattern layer
       const layer = document.getElementById('dedication-frame-layer');
-      if (!layer) return;
-      layer.innerHTML = (state.design.applyFrameDedication && state.design.frameId !== 'none')
-        ? getFrameSvg(state.design.frameId)
-        : '';
+      if (layer) {
+        layer.innerHTML = (state.design.applyFrameDedication && state.design.frameId !== 'none')
+          ? getFrameSvg(state.design.frameId)
+          : '';
+      }
+
+      // Dedication Video QR Card (coexists cleanly with written dedication text)
+      const qrCard = document.getElementById('dedication-qr-card');
+      const qrSvg = document.getElementById('dedication-qr-svg');
+      const qrTitle = document.getElementById('dedication-qr-title');
+      const qrSub = document.getElementById('dedication-qr-sub');
+      const removeBtn = document.getElementById('btn-remove-ded-video');
+
+      const hasVideo = Boolean(state.dedication.videoUrl || state.dedication.videoFile);
+      removeBtn.style.display = hasVideo ? 'inline-flex' : 'none';
+
+      if (state.dedication.videoUrl) {
+        qrCard.style.display = 'flex';
+        qrSvg.innerHTML = QR.makeQR(state.dedication.videoUrl);
+        qrTitle.textContent = state.dedication.videoCaption || 'Scan to watch a special message ❤️';
+        qrSub.innerHTML = '';
+        qrSub.appendChild(document.createTextNode('Scan QR to watch video'));
+        const testLink = document.createElement('a');
+        testLink.className = 'qr-test-link';
+        testLink.href = state.dedication.videoUrl;
+        testLink.target = '_blank';
+        testLink.rel = 'noopener noreferrer';
+        testLink.textContent = 'Test player ↗';
+        qrSub.appendChild(testLink);
+      } else if (state.dedication.videoFile) {
+        qrCard.style.display = 'flex';
+        qrSvg.innerHTML = '<div style="display:grid;place-items:center;height:100%;font-size:10px;color:#92400e;text-align:center;padding:4px;">Pending R2 Upload</div>';
+        qrTitle.textContent = state.dedication.videoCaption || 'Scan to watch a special message ❤️';
+        qrSub.textContent = `Selected: ${state.dedication.videoName} (upload to R2 to activate QR)`;
+      } else {
+        qrCard.style.display = 'none';
+      }
+    }
+
+    async function uploadDedicationVideo(file) {
+      const statusEl = document.getElementById('ded-video-status');
+      if (!file) return false;
+      state.dedication.videoFile = file;
+      state.dedication.videoName = file.name || 'dedication_video.mp4';
+      saveAssetBlobSafe('asset:dedication_video', file);
+      renderDedicationView();
+      scheduleAutoSave();
+
+      if (!state.r2Available) await checkCloudStatus();
+      if (!state.r2Available) {
+        statusEl.textContent = 'R2 not bound — paste a hosted video URL or bind R2 & retry';
+        statusEl.className = 'dedication-qr-status err';
+        showBanner('Your dedication video is attached, but R2 is not bound on this Worker yet. Bind MEDIA_BUCKET in wrangler.jsonc and redeploy, or paste a hosted video URL.', 'warn');
+        return false;
+      }
+
+      statusEl.textContent = 'Uploading dedication video to R2...';
+      statusEl.className = 'dedication-qr-status';
+      showProgress(`Uploading dedication video (${file.name})...`, 40);
+
+      try {
+        const isAudio = (file.type || '').startsWith('audio/') || /\.(mp3|m4a|ogg|wav|aac|opus)$/i.test(file.name || '');
+        const fd = new FormData();
+        fd.append('file', file, `dedication_${file.name || 'message.mp4'}`);
+        fd.append('bookId', state.bookId);
+        fd.append('mediaType', isAudio ? 'audio' : 'video');
+
+        const res = await fetch('/api/upload', { method: 'POST', body: fd });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.url) {
+          state.dedication.videoUrl = data.url;
+          document.getElementById('ded-video-url').value = data.url;
+          statusEl.textContent = 'Video live on R2 ✓';
+          statusEl.className = 'dedication-qr-status ok';
+          renderDedicationView();
+          await saveProjectStateNow();
+          return true;
+        } else {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+      } catch (err) {
+        statusEl.textContent = 'Upload failed: ' + err.message;
+        statusEl.className = 'dedication-qr-status err';
+        showBanner('Dedication video upload failed: ' + err.message, 'err');
+        return false;
+      } finally {
+        hideProgress();
+      }
     }
 
     function initGalleries() {
@@ -2767,9 +3421,11 @@
         el.onclick = () => {
           state.design.bgPreset = i;
           state.design.customBgUrl = '';
+          saveAssetBlobSafe('asset:customBg', null);
           bgGrid.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('selected'));
           el.classList.add('selected');
           renderSpread();
+          scheduleAutoSave();
         };
         bgGrid.appendChild(el);
       });
@@ -2788,11 +3444,19 @@
         lbl.textContent = f.name;
         el.appendChild(lbl);
         el.onclick = () => {
+          const hadFrame = state.design.frameId !== 'none';
+          const willHaveFrame = f.id !== 'none';
           state.design.frameId = f.id;
           frameGrid.querySelectorAll('.frame-swatch').forEach(s => s.classList.remove('selected'));
           el.classList.add('selected');
-          renderDedicationFrame();
-          paginateAndRender();
+          renderDedicationView();
+          // Only re-paginate if padding actually changed (none <-> framed); otherwise instant spread redraw!
+          if (hadFrame !== willHaveFrame) {
+            paginateAndRender();
+          } else {
+            renderSpread();
+          }
+          scheduleAutoSave();
         };
         frameGrid.appendChild(el);
       });
@@ -2802,15 +3466,17 @@
       COVER_PRESETS.forEach((c, i) => {
         const el = document.createElement('div');
         el.className = `cover-thumb ${i === 0 ? 'selected' : ''}`;
+        el.dataset.presetIdx = String(i);
         el.style.background = c.bg;
         el.onclick = () => {
-          state.cover.preset = i;
-          state.cover.bgUrl = '';
-          state.cover.textColor = c.text;
-          document.getElementById('cover-text-color').value = c.text;
-          coverStrip.querySelectorAll('.cover-thumb').forEach(s => s.classList.remove('selected'));
-          el.classList.add('selected');
+          const cov = getActiveCover();
+          cov.preset = i;
+          cov.bgUrl = '';
+          cov.textColor = c.text;
+          saveAssetBlobSafe(`asset:cover_${state.cover.activeSide}_bg`, null);
+          syncCoverControls();
           renderCover();
+          scheduleAutoSave();
         };
         coverStrip.appendChild(el);
       });
@@ -2819,7 +3485,8 @@
       const coverFrameStrip = document.getElementById('cover-frame-strip');
       FRAME_PATTERNS.forEach(f => {
         const el = document.createElement('div');
-        el.className = `cover-thumb ${f.id === state.cover.frameId ? 'selected' : ''}`;
+        el.className = `cover-thumb ${f.id === 'none' ? 'selected' : ''}`;
+        el.dataset.frameId = f.id;
         el.title = f.name;
         if (f.svg) {
           el.innerHTML = f.svg;
@@ -2832,120 +3499,164 @@
           el.textContent = 'None';
         }
         el.onclick = () => {
-          state.cover.frameId = f.id;
-          coverFrameStrip.querySelectorAll('.cover-thumb').forEach(s => s.classList.remove('selected'));
-          el.classList.add('selected');
+          getActiveCover().frameId = f.id;
+          syncCoverControls();
           renderCover();
+          scheduleAutoSave();
         };
         coverFrameStrip.appendChild(el);
       });
 
+      syncCoverControls();
       renderCover();
-      renderDedicationFrame();
+      renderDedicationView();
+    }
+
+    function syncCoverControls() {
+      const cov = getActiveCover();
+      const isBack = state.cover.activeSide === 'back';
+
+      document.getElementById('cover-title').value = cov.title;
+      document.getElementById('cover-subtitle').value = cov.subtitle;
+      document.getElementById('cover-blurb').value = cov.blurb || '';
+      document.getElementById('cover-blurb').style.display = isBack ? 'block' : 'none';
+      document.getElementById('btn-match-front-cover').style.display = isBack ? 'inline-flex' : 'none';
+      document.getElementById('include-back-cover-wrap').style.display = isBack ? 'inline-flex' : 'none';
+      document.getElementById('cover-text-color').value = cov.textColor;
+      document.getElementById('cover-wash-slider').value = String(cov.wash || 0);
+
+      document.querySelectorAll('#cover-strip .cover-thumb').forEach(el => {
+        el.classList.toggle('selected', !cov.bgUrl && Number(el.dataset.presetIdx) === cov.preset);
+      });
+      document.querySelectorAll('#cover-frame-strip .cover-thumb').forEach(el => {
+        el.classList.toggle('selected', el.dataset.frameId === cov.frameId);
+      });
     }
 
     function renderCover() {
+      const cov = getActiveCover();
       const el = document.getElementById('cover-preview');
-      const preset = COVER_PRESETS[state.cover.preset];
-      if (state.cover.bgUrl) {
+      const preset = COVER_PRESETS[cov.preset] || COVER_PRESETS[0];
+      if (cov.bgUrl) {
         el.style.background = '';
-        el.style.backgroundImage = `url(${state.cover.bgUrl})`;
+        el.style.backgroundImage = `url(${cov.bgUrl})`;
         el.style.backgroundSize = 'cover';
         el.style.backgroundPosition = 'center';
       } else {
         el.style.backgroundImage = '';
         el.style.background = preset.bg;
       }
-      el.style.color = state.cover.textColor;
+      el.style.color = cov.textColor;
 
       const overlay = document.getElementById('cover-overlay');
-      overlay.style.background = state.cover.wash > 0
-        ? `rgba(255,255,255,${state.cover.wash / 100})`
+      overlay.style.background = cov.wash > 0
+        ? `rgba(255,255,255,${cov.wash / 100})`
         : 'transparent';
 
       const frameLayer = document.getElementById('cover-frame-layer');
-      frameLayer.innerHTML = state.cover.frameId !== 'none' ? getFrameSvg(state.cover.frameId) : '';
+      frameLayer.innerHTML = cov.frameId && cov.frameId !== 'none' ? getFrameSvg(cov.frameId) : '';
 
       const img = document.getElementById('cover-photo-img');
-      if (state.cover.photoUrl) {
-        img.src = state.cover.photoUrl;
+      if (cov.photoUrl) {
+        img.src = cov.photoUrl;
         img.style.display = 'block';
       } else {
         img.style.display = 'none';
       }
     }
 
-    /* ============================================================
-       9. PRINT / SAVE FULL-BLEED PDF & MEDIA PACK EXPORT
-       ============================================================ */
-    async function printBook() {
-      if (state.design.autoUploadR2) {
-        if (!state.r2Available) await checkCloudStatus();
-        if (state.r2Available) {
-          await uploadAllMediaToR2();
-        }
-      }
-      const container = document.getElementById('print-container');
-      container.innerHTML = '';
-
-      // 1. Cover (full-bleed background + wash + optional decorative edge pattern)
+    function buildCoverPrintPage(cov, isBack = false) {
       const coverPage = document.createElement('div');
       coverPage.className = 'a5-page cover-canvas';
-      const coverPreset = COVER_PRESETS[state.cover.preset];
-      if (state.cover.bgUrl) {
-        coverPage.style.backgroundImage = `url(${state.cover.bgUrl})`;
+      const coverPreset = COVER_PRESETS[cov.preset] || COVER_PRESETS[0];
+      if (cov.bgUrl) {
+        coverPage.style.backgroundImage = `url(${cov.bgUrl})`;
         coverPage.style.backgroundSize = 'cover';
         coverPage.style.backgroundPosition = 'center';
       } else {
         coverPage.style.background = coverPreset.bg;
       }
-      coverPage.style.color = state.cover.textColor;
+      coverPage.style.color = cov.textColor;
 
-      if (state.cover.wash > 0) {
+      if (cov.wash > 0) {
         const covOverlay = document.createElement('div');
         covOverlay.className = 'cover-overlay';
-        covOverlay.style.background = `rgba(255,255,255,${state.cover.wash / 100})`;
+        covOverlay.style.background = `rgba(255,255,255,${cov.wash / 100})`;
         coverPage.appendChild(covOverlay);
       }
 
-      if (state.cover.frameId && state.cover.frameId !== 'none') {
+      if (cov.frameId && cov.frameId !== 'none') {
         const covFrame = document.createElement('div');
         covFrame.className = 'cover-frame-layer';
-        covFrame.innerHTML = getFrameSvg(state.cover.frameId);
+        covFrame.innerHTML = getFrameSvg(cov.frameId);
         coverPage.appendChild(covFrame);
       }
 
       const coverInner = document.createElement('div');
       coverInner.className = 'cover-inner';
 
-      const titleDiv = document.createElement('div');
-      titleDiv.className = 'cover-title-print';
-      titleDiv.textContent = document.getElementById('cover-title').value;
-      coverInner.appendChild(titleDiv);
-
-      const subDiv = document.createElement('div');
-      subDiv.className = 'cover-sub-print';
-      subDiv.textContent = document.getElementById('cover-subtitle').value;
-      coverInner.appendChild(subDiv);
-
-      if (state.cover.photoUrl) {
+      if (cov.title) {
+        const titleDiv = document.createElement('div');
+        titleDiv.className = 'cover-title-print';
+        titleDiv.textContent = cov.title;
+        coverInner.appendChild(titleDiv);
+      }
+      if (cov.subtitle) {
+        const subDiv = document.createElement('div');
+        subDiv.className = 'cover-sub-print';
+        subDiv.textContent = cov.subtitle;
+        coverInner.appendChild(subDiv);
+      }
+      if (isBack && cov.blurb) {
+        const blurbDiv = document.createElement('div');
+        blurbDiv.className = 'cover-blurb-print';
+        blurbDiv.textContent = cov.blurb;
+        coverInner.appendChild(blurbDiv);
+      }
+      if (cov.photoUrl) {
         const img = document.createElement('img');
         img.className = 'cover-photo-preview';
-        img.src = state.cover.photoUrl;
-        img.alt = 'Cover';
+        img.src = cov.photoUrl;
+        img.alt = isBack ? 'Back Cover' : 'Front Cover';
         coverInner.appendChild(img);
       }
 
       coverPage.appendChild(coverInner);
-      container.appendChild(coverPage);
+      return coverPage;
+    }
+
+    /* ============================================================
+       9. PRINT / SAVE FULL-BLEED PDF & MEDIA PACK EXPORT (CHUNKED)
+       ============================================================ */
+    async function printBook() {
+      // Ensure any background async pagination finishes before building print pages
+      await activePaginationPromise;
+
+      // Upload any pending dedication video or chat videos/voice notes first
+      if (state.dedication.videoFile && !state.dedication.videoUrl) {
+        await uploadDedicationVideo(state.dedication.videoFile);
+      }
+      if (state.design.autoUploadR2) {
+        if (!state.r2Available) await checkCloudStatus();
+        if (state.r2Available) {
+          await uploadAllMediaToR2();
+        }
+      }
+
+      const container = document.getElementById('print-container');
+      container.innerHTML = '';
+      showProgress('Preparing pages for print...', 5);
 
       const dedFrameSvg = (state.design.applyFrameDedication && state.design.frameId !== 'none')
         ? getFrameSvg(state.design.frameId)
         : '';
 
-      // 2. Dedication
+      // 1. Front Cover
+      container.appendChild(buildCoverPrintPage(state.cover.front, false));
+
+      // 2. Dedication Page (preserves Blank/Lined/Dotted style, text, AND optional sweet Video QR!)
       const dedPage = document.createElement('div');
-      dedPage.className = 'a5-page';
+      dedPage.className = `a5-page ${state.dedication.frontStyle === 'blank' ? '' : state.dedication.frontStyle}`;
       dedPage.style.padding = '18mm';
       if (dedFrameSvg) {
         const fl = document.createElement('div');
@@ -2953,16 +3664,54 @@
         fl.innerHTML = dedFrameSvg;
         dedPage.appendChild(fl);
       }
+      const dedSheet = document.createElement('div');
+      dedSheet.className = 'dedication-sheet-body';
+
       const dedBody = document.createElement('div');
-      dedBody.style.cssText = 'position:relative; z-index:3; white-space:pre-wrap; font-family:var(--book-font); font-size:11pt; line-height:1.7;';
+      dedBody.style.cssText = 'flex:1; white-space:pre-wrap; font-family:var(--book-font); font-size:11pt; line-height:28px; color:#222;';
       dedBody.textContent = document.getElementById('dedication-text').value;
-      dedPage.appendChild(dedBody);
+      dedSheet.appendChild(dedBody);
+
+      if (state.dedication.videoUrl) {
+        const qrCard = document.createElement('div');
+        qrCard.className = 'dedication-qr-card';
+        const svgWrap = document.createElement('div');
+        svgWrap.className = 'dedication-qr-svg';
+        svgWrap.innerHTML = QR.makeQR(state.dedication.videoUrl);
+        qrCard.appendChild(svgWrap);
+
+        const meta = document.createElement('div');
+        meta.className = 'dedication-qr-meta';
+        const t = document.createElement('div');
+        t.className = 'dedication-qr-title';
+        t.textContent = state.dedication.videoCaption || 'Scan to watch a special message ❤️';
+        const s = document.createElement('div');
+        s.className = 'dedication-qr-sub';
+        s.textContent = 'Point your phone camera at the QR code to play';
+        meta.appendChild(t);
+        meta.appendChild(s);
+        qrCard.appendChild(meta);
+        dedSheet.appendChild(qrCard);
+      }
+
+      dedPage.appendChild(dedSheet);
       container.appendChild(dedPage);
 
-      // 3. Chat Pages
-      state.pages.forEach((cols, i) => {
-        container.appendChild(buildPageElement(cols, i + 1, '', false));
-      });
+      // 3. Chat Pages (chunked across animation frames so 600+ page books never freeze Chrome!)
+      const totalPages = state.pages.length;
+      const PRINT_CHUNK = 20;
+      for (let i = 0; i < totalPages; i += PRINT_CHUNK) {
+        const frag = document.createDocumentFragment();
+        const end = Math.min(totalPages, i + PRINT_CHUNK);
+        for (let p = i; p < end; p++) {
+          frag.appendChild(buildPageElement(state.pages[p], p + 1, '', false));
+        }
+        container.appendChild(frag);
+        if (totalPages > 40) {
+          showProgress(`Building print pages (${end}/${totalPages})...`, 10 + Math.round((end / totalPages) * 85));
+          await nextFrame();
+        }
+      }
 
       // 4. Extra Blank / Notes Page
       if (state.dedication.includeExtra) {
@@ -2976,18 +3725,24 @@
           extra.appendChild(fl);
         }
         const extraBody = document.createElement('div');
-        extraBody.style.cssText = 'position:relative; z-index:3; white-space:pre-wrap; font-family:var(--book-font); font-size:11pt; line-height:1.7;';
+        extraBody.style.cssText = 'position:relative; z-index:3; white-space:pre-wrap; font-family:var(--book-font); font-size:11pt; line-height:28px; color:#222;';
         extraBody.textContent = document.getElementById('extra-page-text').value;
         extra.appendChild(extraBody);
         container.appendChild(extra);
       }
 
-      // Wait briefly for any inline images to decode before opening print dialog
+      // 5. Back Cover
+      if (state.cover.includeBack) {
+        container.appendChild(buildCoverPrintPage(state.cover.back, true));
+      }
+
+      // Wait briefly for inline images to decode before opening print dialog
       const imgs = [...container.querySelectorAll('img')];
       await Promise.all(
         imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = res; img.onerror = res; }))
       );
 
+      hideProgress();
       showBanner('Print Tip: Choose "Save as PDF", set Margins to "None", and enable "Background graphics" for edge-to-edge full-bleed pages.', 'info');
       window.print();
     }
@@ -3053,6 +3808,8 @@
       btn.onclick = () => btn.closest('.popover').classList.remove('open');
     });
 
+    let sourceZipIndexPromise = Promise.resolve();
+
     async function switchThread(threadName) {
       if (!state.threads[threadName]) return;
       state.activeThread = threadName;
@@ -3060,7 +3817,9 @@
       document.getElementById('thread-quick-select').value = threadName;
       showProgress(`Loading "${threadName}"...`, 35);
       try {
+        await sourceZipIndexPromise;
         await setActiveMessages(state.threads[threadName], { autoUpload: true });
+        await saveProjectStateNow();
       } finally {
         hideProgress();
       }
@@ -3074,13 +3833,24 @@
     document.getElementById('thread-select').onchange = e => switchThread(e.target.value);
     document.getElementById('thread-quick-select').onchange = e => switchThread(e.target.value);
 
-    document.getElementById('filter-start').onchange = e => { state.design.startDate = e.target.value; paginateAndRender(); };
-    document.getElementById('filter-end').onchange = e => { state.design.endDate = e.target.value; paginateAndRender(); };
+    document.getElementById('filter-start').onchange = e => { state.design.startDate = e.target.value; paginateAndRender(); scheduleAutoSave(); };
+    document.getElementById('filter-end').onchange = e => { state.design.endDate = e.target.value; paginateAndRender(); scheduleAutoSave(); };
     document.getElementById('btn-clear-dates').onclick = () => {
       state.design.startDate = ''; state.design.endDate = '';
       document.getElementById('filter-start').value = '';
       document.getElementById('filter-end').value = '';
       paginateAndRender();
+      scheduleAutoSave();
+    };
+
+    document.getElementById('save-status').onclick = async () => {
+      await saveProjectStateNow();
+      showBanner('Progress saved locally in this browser. Your chat, edits, cover, dedication, and R2 QR links will restore automatically next time you open this page.', 'info');
+    };
+
+    document.getElementById('btn-reset-project').onclick = async () => {
+      if (!confirm('Start a fresh book? This clears your saved chat, edits, and custom images from this browser.')) return;
+      await resetProject();
     };
 
     document.getElementById('cloud-status').onclick = async () => {
@@ -3097,56 +3867,86 @@
 
     document.getElementById('custom-bg-input').onchange = e => {
       const f = e.target.files[0];
-      if (f) { state.design.customBgUrl = URL.createObjectURL(f); renderSpread(); }
+      if (f) {
+        state.design.customBgUrl = URL.createObjectURL(f);
+        saveAssetBlobSafe('asset:customBg', f);
+        renderSpread();
+        scheduleAutoSave();
+      }
     };
     document.getElementById('btn-clear-custom-bg').onclick = () => {
       state.design.customBgUrl = '';
       document.getElementById('custom-bg-input').value = '';
+      saveAssetBlobSafe('asset:customBg', null);
       renderSpread();
+      scheduleAutoSave();
     };
     document.getElementById('apply-frame-dedication').onchange = e => {
       state.design.applyFrameDedication = e.target.checked;
-      renderDedicationFrame();
+      renderDedicationView();
+      scheduleAutoSave();
     };
+    // Direct CSS wash update via rAF (60fps, zero DOM rebuild!)
+    const updateWashLive = rafSchedule(() => {
+      document.querySelectorAll('#spread-wrapper .page-wash-layer').forEach(el => {
+        el.style.background = `rgba(255,255,255,${state.design.wash / 100})`;
+      });
+    });
     document.getElementById('wash-slider').oninput = e => {
       state.design.wash = Number(e.target.value);
       document.getElementById('wash-val').textContent = e.target.value;
-      renderSpread();
+      updateWashLive();
+      scheduleAutoSave();
     };
 
     document.getElementById('font-select').onchange = e => {
       state.design.font = e.target.value;
       document.documentElement.style.setProperty('--book-font', e.target.value);
       paginateAndRender();
+      scheduleAutoSave();
     };
     document.getElementById('size-select').onchange = e => {
       state.design.fontSize = e.target.value;
       document.documentElement.style.setProperty('--book-font-size', e.target.value);
       paginateAndRender();
+      scheduleAutoSave();
     };
     document.getElementById('col-select').onchange = e => {
       state.design.columns = Number(e.target.value);
       paginateAndRender();
+      scheduleAutoSave();
     };
     document.getElementById('bubble-style-select').onchange = e => {
       state.design.bubbleStyle = e.target.value;
       paginateAndRender();
+      scheduleAutoSave();
     };
     document.getElementById('page-size-select').onchange = e => {
       applyPageSize(e.target.value);
       paginateAndRender();
+      scheduleAutoSave();
     };
     document.getElementById('share-mode-select').onchange = e => {
       state.design.shareMode = e.target.value;
       paginateAndRender();
+      scheduleAutoSave();
     };
     document.getElementById('hide-unavailable-att').onchange = e => {
       state.design.hideUnavailableAtt = e.target.checked;
       paginateAndRender();
+      scheduleAutoSave();
     };
 
-    document.getElementById('auto-upload-r2').onchange = e => { state.design.autoUploadR2 = e.target.checked; };
-    document.getElementById('base-media-url').oninput = e => { state.design.baseMediaUrl = e.target.value; updateMediaCountUI(); paginateAndRender(); };
+    document.getElementById('auto-upload-r2').onchange = e => { state.design.autoUploadR2 = e.target.checked; scheduleAutoSave(); };
+    const debouncedBaseUrlUpdate = debounce(() => {
+      updateMediaCountUI();
+      paginateAndRender();
+      scheduleAutoSave();
+    }, 220);
+    document.getElementById('base-media-url').oninput = e => {
+      state.design.baseMediaUrl = e.target.value;
+      debouncedBaseUrlUpdate();
+    };
     document.getElementById('btn-upload-all-r2').onclick = async () => {
       const result = await uploadAllMediaToR2();
       if (!result.notBound && result.uploaded === 0 && result.failed === 0) {
@@ -3168,81 +3968,401 @@
 
     document.getElementById('add-photo-input').onchange = e => {
       const f = e.target.files[0];
+      e.target.value = '';
       if (!f) return;
+      const key = `added_photo_${Date.now()}_${f.name || 'photo.jpg'}`;
       const url = URL.createObjectURL(f);
+      state.mediaFiles[key] = { blob: f, url, type: 'photo', name: f.name || 'photo.jpg', cloudUrl: '' };
+      saveAssetBlobSafe(`media:${key}`, f);
       const firstSender = Object.keys(state.participants)[0] || 'Me';
       const now = new Date();
       state.messages.push({
         id: Date.now(), ts: Date.now(),
         date: formatLocalDate(now),
         time: formatLocalTime(now),
-        sender: firstSender, text: '', mediaType: 'photo', inlineDataUrl: url
+        sender: firstSender, text: '', mediaType: 'photo', mediaKey: key, mediaName: f.name || 'photo.jpg'
       });
       paginateAndRender();
+      scheduleAutoSave();
     };
 
+    // Front & Back Cover Controls
+    document.querySelectorAll('[data-cov-side]').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('[data-cov-side]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.cover.activeSide = btn.dataset.covSide;
+        syncCoverControls();
+        renderCover();
+        scheduleAutoSave();
+      };
+    });
+    document.getElementById('cover-title').oninput = e => { getActiveCover().title = e.target.value; scheduleAutoSave(); };
+    document.getElementById('cover-subtitle').oninput = e => { getActiveCover().subtitle = e.target.value; scheduleAutoSave(); };
+    document.getElementById('cover-blurb').oninput = e => { getActiveCover().blurb = e.target.value; scheduleAutoSave(); };
+    document.getElementById('include-back-cover').onchange = e => { state.cover.includeBack = e.target.checked; scheduleAutoSave(); };
+    document.getElementById('btn-match-front-cover').onclick = async () => {
+      state.cover.back.preset = state.cover.front.preset;
+      state.cover.back.bgUrl = state.cover.front.bgUrl;
+      state.cover.back.wash = state.cover.front.wash;
+      state.cover.back.frameId = state.cover.front.frameId;
+      state.cover.back.textColor = state.cover.front.textColor;
+      const frontBgBlob = await ProjectStore.getBlob('asset:cover_front_bg').catch(() => null);
+      saveAssetBlobSafe('asset:cover_back_bg', frontBgBlob);
+      syncCoverControls();
+      renderCover();
+      scheduleAutoSave();
+    };
     document.getElementById('cover-photo-input').onchange = e => {
       const f = e.target.files[0];
-      if (f) { state.cover.photoUrl = URL.createObjectURL(f); renderCover(); }
+      e.target.value = '';
+      if (f) {
+        getActiveCover().photoUrl = URL.createObjectURL(f);
+        saveAssetBlobSafe(`asset:cover_${state.cover.activeSide}_photo`, f);
+        renderCover();
+        scheduleAutoSave();
+      }
     };
     document.getElementById('cover-bg-input').onchange = e => {
       const f = e.target.files[0];
-      if (f) { state.cover.bgUrl = URL.createObjectURL(f); renderCover(); }
+      e.target.value = '';
+      if (f) {
+        getActiveCover().bgUrl = URL.createObjectURL(f);
+        saveAssetBlobSafe(`asset:cover_${state.cover.activeSide}_bg`, f);
+        syncCoverControls();
+        renderCover();
+        scheduleAutoSave();
+      }
     };
     document.getElementById('cover-wash-slider').oninput = e => {
-      state.cover.wash = Number(e.target.value);
+      getActiveCover().wash = Number(e.target.value);
       renderCover();
+      scheduleAutoSave();
     };
     document.getElementById('btn-clear-cover-photo').onclick = () => {
-      state.cover.photoUrl = '';
-      state.cover.bgUrl = '';
-      document.getElementById('cover-photo-input').value = '';
-      document.getElementById('cover-bg-input').value = '';
+      const cov = getActiveCover();
+      cov.photoUrl = '';
+      cov.bgUrl = '';
+      saveAssetBlobSafe(`asset:cover_${state.cover.activeSide}_photo`, null);
+      saveAssetBlobSafe(`asset:cover_${state.cover.activeSide}_bg`, null);
+      syncCoverControls();
       renderCover();
+      scheduleAutoSave();
     };
-    document.getElementById('cover-text-color').oninput = e => { state.cover.textColor = e.target.value; renderCover(); };
+    document.getElementById('cover-text-color').oninput = e => { getActiveCover().textColor = e.target.value; renderCover(); scheduleAutoSave(); };
 
+    // Dedication & Extra Notes Controls (Lined/Dotted works on BOTH tabs + Personal Video QR!)
     document.querySelectorAll('[data-ded]').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('[data-ded]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        const isFront = btn.dataset.ded === 'front';
-        document.getElementById('dedication-text').style.display = isFront ? 'block' : 'none';
-        document.getElementById('extra-page-text').style.display = isFront ? 'none' : 'block';
+        state.dedication.activeTab = btn.dataset.ded;
+        renderDedicationView();
+        scheduleAutoSave();
       };
     });
-    document.getElementById('include-extra-page').onchange = e => { state.dedication.includeExtra = e.target.checked; };
-    document.getElementById('extra-page-style').onchange = e => {
-      state.dedication.extraStyle = e.target.value;
-      const ta = document.getElementById('extra-page-text');
-      ta.className = `dedication-textarea ${e.target.value === 'blank' ? '' : e.target.value}`;
+    document.getElementById('dedication-text').oninput = e => { state.dedication.front = e.target.value; scheduleAutoSave(); };
+    document.getElementById('extra-page-text').oninput = e => { state.dedication.back = e.target.value; scheduleAutoSave(); };
+    document.getElementById('include-extra-page').onchange = e => { state.dedication.includeExtra = e.target.checked; scheduleAutoSave(); };
+    document.getElementById('ded-paper-style').onchange = e => {
+      if (state.dedication.activeTab === 'front') {
+        state.dedication.frontStyle = e.target.value;
+      } else {
+        state.dedication.extraStyle = e.target.value;
+      }
+      renderDedicationView();
+      scheduleAutoSave();
+    };
+    document.getElementById('ded-video-input').onchange = e => {
+      const f = e.target.files[0];
+      e.target.value = '';
+      if (f) uploadDedicationVideo(f);
+    };
+    document.getElementById('ded-video-caption').oninput = e => {
+      state.dedication.videoCaption = e.target.value;
+      renderDedicationView();
+      scheduleAutoSave();
+    };
+    const debouncedDedUrl = debounce(val => {
+      state.dedication.videoUrl = val.trim();
+      renderDedicationView();
+      scheduleAutoSave();
+    }, 180);
+    document.getElementById('ded-video-url').oninput = e => debouncedDedUrl(e.target.value);
+    document.getElementById('btn-remove-ded-video').onclick = () => {
+      state.dedication.videoFile = null;
+      state.dedication.videoName = '';
+      state.dedication.videoUrl = '';
+      document.getElementById('ded-video-url').value = '';
+      document.getElementById('ded-video-status').textContent = '';
+      saveAssetBlobSafe('asset:dedication_video', null);
+      renderDedicationView();
+      scheduleAutoSave();
     };
 
     document.getElementById('btn-prev-spread').onclick = () => {
-      if (state.spreadIndex > 0) { state.spreadIndex--; renderSpread(); }
+      if (state.spreadIndex > 0) { state.spreadIndex--; renderSpread(); scheduleAutoSave(); }
     };
     document.getElementById('btn-next-spread').onclick = () => {
       const maxSpread = Math.max(0, Math.ceil(state.pages.length / 2) - 1);
-      if (state.spreadIndex < maxSpread) { state.spreadIndex++; renderSpread(); }
+      if (state.spreadIndex < maxSpread) { state.spreadIndex++; renderSpread(); scheduleAutoSave(); }
     };
     document.getElementById('page-jump-input').onchange = e => {
       const targetPage = Math.max(1, Math.min(state.pages.length, Number(e.target.value) || 1));
       state.spreadIndex = Math.floor((targetPage - 1) / 2);
       renderSpread();
+      scheduleAutoSave();
     };
 
     document.getElementById('btn-print').onclick = printBook;
     document.getElementById('btn-export-media').onclick = exportMediaPack;
 
-    // Initialize
-    document.getElementById('dedication-text').value = state.dedication.front;
-    initGalleries();
-    loadSampleChat();
-    checkCloudStatus();
-    // Re-paginate cleanly once web fonts finish loading so measurements use exact font metrics
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => paginateAndRender());
+    /* ============================================================
+       11. AUTO-RESTORE SAVED PROJECT & RESET
+       ============================================================ */
+    function syncAllDesignControlsFromState() {
+      document.documentElement.style.setProperty('--book-font', state.design.font);
+      document.documentElement.style.setProperty('--book-font-size', state.design.fontSize);
+      applyPageSize(state.design.pageSize || 'a5');
+
+      document.getElementById('filter-start').value = state.design.startDate || '';
+      document.getElementById('filter-end').value = state.design.endDate || '';
+      document.getElementById('wash-slider').value = String(state.design.wash);
+      document.getElementById('wash-val').textContent = String(state.design.wash);
+      document.getElementById('apply-frame-dedication').checked = Boolean(state.design.applyFrameDedication);
+      document.getElementById('font-select').value = state.design.font;
+      document.getElementById('size-select').value = state.design.fontSize;
+      document.getElementById('col-select').value = String(state.design.columns);
+      document.getElementById('bubble-style-select').value = state.design.bubbleStyle;
+      document.getElementById('page-size-select').value = state.design.pageSize || 'a5';
+      document.getElementById('share-mode-select').value = state.design.shareMode || 'compact-qr';
+      document.getElementById('hide-unavailable-att').checked = state.design.hideUnavailableAtt !== false;
+      document.getElementById('auto-upload-r2').checked = state.design.autoUploadR2 !== false;
+      document.getElementById('base-media-url').value = state.design.baseMediaUrl || '';
+
+      document.querySelectorAll('#bg-grid .bg-swatch').forEach((s, i) => {
+        s.classList.toggle('selected', !state.design.customBgUrl && i === state.design.bgPreset);
+      });
+      document.querySelectorAll('#page-frame-grid .frame-swatch').forEach((s, i) => {
+        s.classList.toggle('selected', FRAME_PATTERNS[i] && FRAME_PATTERNS[i].id === state.design.frameId);
+      });
+
+      // Cover tabs & controls
+      document.querySelectorAll('[data-cov-side]').forEach(b => {
+        b.classList.toggle('active', b.dataset.covSide === state.cover.activeSide);
+      });
+      document.getElementById('include-back-cover').checked = state.cover.includeBack !== false;
+      syncCoverControls();
+      renderCover();
+
+      // Dedication tabs & controls
+      document.querySelectorAll('[data-ded]').forEach(b => {
+        b.classList.toggle('active', b.dataset.ded === state.dedication.activeTab);
+      });
+      document.getElementById('dedication-text').value = state.dedication.front || '';
+      document.getElementById('extra-page-text').value = state.dedication.back || '';
+      document.getElementById('include-extra-page').checked = state.dedication.includeExtra !== false;
+      document.getElementById('ded-video-caption').value = state.dedication.videoCaption || '';
+      document.getElementById('ded-video-url').value = state.dedication.videoUrl || '';
+      const vStatus = document.getElementById('ded-video-status');
+      if (state.dedication.videoUrl) {
+        vStatus.textContent = 'Video linked ✓';
+        vStatus.className = 'dedication-qr-status ok';
+      } else {
+        vStatus.textContent = '';
+        vStatus.className = 'dedication-qr-status';
+      }
+      renderDedicationView();
     }
+
+    async function indexSavedSourceZipInBackground() {
+      try {
+        const zipBlob = await ProjectStore.getBlob('asset:source_zip');
+        if (!zipBlob) return;
+        const zip = await JSZip.loadAsync(zipBlob);
+        const entries = Object.values(zip.files).filter(f => !f.dir && !f.name.startsWith('__MACOSX/'));
+        for (const entry of entries) {
+          const norm = normalizeMediaPath(entry.name);
+          const lower = norm.toLowerCase();
+          const parts = norm.split('/');
+          const base = parts[parts.length - 1];
+          const folder = parts.length > 1 ? parts[parts.length - 2] : '';
+          if (/\.(jpg|jpeg|png|webp|gif)$/.test(lower)) {
+            state.zipMediaIndex[norm] = { entry, type: 'photo', folder, base };
+            (state.zipMediaByBase[base] = state.zipMediaByBase[base] || []).push(norm);
+          } else if (/\.(mp4|mov|webm|m4v)$/.test(lower)) {
+            const isAudio = lower.includes('/audio/') || lower.includes('audioclip') || /^ptt-/i.test(base);
+            state.zipMediaIndex[norm] = { entry, type: isAudio ? 'audio' : 'video', folder, base };
+            (state.zipMediaByBase[base] = state.zipMediaByBase[base] || []).push(norm);
+          } else if (/\.(mp3|m4a|ogg|oga|wav|aac|opus)$/.test(lower)) {
+            state.zipMediaIndex[norm] = { entry, type: 'audio', folder, base };
+            (state.zipMediaByBase[base] = state.zipMediaByBase[base] || []).push(norm);
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function restoreSavedProject() {
+      isRestoringProject = true;
+      try {
+        const saved = await ProjectStore.loadState();
+        if (!saved || !saved.threads || !Object.keys(saved.threads).length) {
+          return false;
+        }
+
+        showProgress('Restoring your saved book...', 30);
+
+        state.bookId = saved.bookId || state.bookId;
+        state.sourceFileName = saved.sourceFileName || '';
+        state.hasImportedChat = Boolean(saved.hasImportedChat);
+        state.threads = saved.threads;
+        state.activeThread = saved.activeThread && saved.threads[saved.activeThread]
+          ? saved.activeThread
+          : Object.keys(saved.threads)[0];
+        state.participants = saved.participants || {};
+        state.spreadIndex = Number(saved.spreadIndex) || 0;
+
+        if (saved.design) {
+          Object.assign(state.design, saved.design);
+          state.design.customBgUrl = '';
+        }
+        if (saved.cover) {
+          state.cover.activeSide = saved.cover.activeSide || 'front';
+          state.cover.includeBack = saved.cover.includeBack !== false;
+          if (saved.cover.front) Object.assign(state.cover.front, saved.cover.front, { photoUrl: '', bgUrl: '' });
+          if (saved.cover.back) Object.assign(state.cover.back, saved.cover.back, { photoUrl: '', bgUrl: '' });
+        }
+        if (saved.dedication) {
+          Object.assign(state.dedication, saved.dedication, { videoFile: null });
+        }
+
+        // Restore saved visual asset blobs (custom background, cover photos/bgs, dedication video)
+        const [
+          customBgBlob,
+          frontPhotoBlob,
+          frontBgBlob,
+          backPhotoBlob,
+          backBgBlob,
+          dedVideoBlob,
+          chatBlobs
+        ] = await Promise.all([
+          saved.design?.hasCustomBg ? ProjectStore.getBlob('asset:customBg') : null,
+          saved.cover?.front?.hasPhoto ? ProjectStore.getBlob('asset:cover_front_photo') : null,
+          saved.cover?.front?.hasBg ? ProjectStore.getBlob('asset:cover_front_bg') : null,
+          saved.cover?.back?.hasPhoto ? ProjectStore.getBlob('asset:cover_back_photo') : null,
+          saved.cover?.back?.hasBg ? ProjectStore.getBlob('asset:cover_back_bg') : null,
+          saved.dedication?.hasVideoFile ? ProjectStore.getBlob('asset:dedication_video') : null,
+          ProjectStore.getAllChatMediaBlobs()
+        ]);
+
+        if (customBgBlob) state.design.customBgUrl = URL.createObjectURL(customBgBlob);
+        if (frontPhotoBlob) state.cover.front.photoUrl = URL.createObjectURL(frontPhotoBlob);
+        if (frontBgBlob) state.cover.front.bgUrl = URL.createObjectURL(frontBgBlob);
+        if (backPhotoBlob) state.cover.back.photoUrl = URL.createObjectURL(backPhotoBlob);
+        if (backBgBlob) state.cover.back.bgUrl = URL.createObjectURL(backBgBlob);
+        if (dedVideoBlob) state.dedication.videoFile = dedVideoBlob;
+
+        // Restore chat media files + persisted Cloudflare R2 cloudUrls
+        state.mediaFiles = {};
+        const metaMap = saved.mediaMeta || {};
+        const allMediaKeys = new Set([...Object.keys(metaMap), ...Object.keys(chatBlobs || {})]);
+        allMediaKeys.forEach(k => {
+          const meta = metaMap[k] || {};
+          const blob = chatBlobs ? chatBlobs[k] : null;
+          state.mediaFiles[k] = {
+            blob: blob || null,
+            url: blob ? URL.createObjectURL(blob) : '',
+            type: meta.type || 'photo',
+            name: meta.name || getBasename(k),
+            cloudUrl: meta.cloudUrl || ''
+          };
+        });
+
+        populateThreadSelectors(Object.keys(state.threads));
+        syncAllDesignControlsFromState();
+
+        const activeMsgs = state.threads[state.activeThread] || [];
+        await setActiveMessages(activeMsgs, {
+          autoUpload: false,
+          preserveParticipants: true,
+          preserveSpread: true
+        });
+
+        // Silently re-index saved source ZIP in background so switching threads still loads media
+        sourceZipIndexPromise = indexSavedSourceZipInBackground();
+
+        const savedTime = saved.savedAt ? formatLocalTime(new Date(saved.savedAt)) : '';
+        setSaveStatus(savedTime ? `Saved ${savedTime} ✓` : 'Saved ✓', 'saved');
+        if (state.hasImportedChat) {
+          showBanner(
+            `Restored your saved book${state.sourceFileName ? ` ("${state.sourceFileName}")` : ''} — ${activeMsgs.length.toLocaleString()} messages. No need to re-upload!`,
+            'info'
+          );
+        }
+        return true;
+      } catch (e) {
+        return false;
+      } finally {
+        isRestoringProject = false;
+        hideProgress();
+      }
+    }
+
+    async function resetProject() {
+      await ProjectStore.clearAll().catch(() => {});
+      revokeOldMediaUrls();
+      state.bookId = 'book_' + Math.random().toString(36).slice(2, 10);
+      state.sourceFileName = '';
+      state.hasImportedChat = false;
+      state.spreadIndex = 0;
+      state.design.customBgUrl = '';
+      state.design.bgPreset = 3;
+      state.design.wash = 25;
+      state.design.frameId = 'none';
+      state.design.startDate = '';
+      state.design.endDate = '';
+      state.cover.activeSide = 'front';
+      state.cover.includeBack = true;
+      state.cover.front = {
+        preset: 0, title: 'Our Chat Story', subtitle: 'Instagram Memories • 2026', blurb: '',
+        photoUrl: '', bgUrl: '', wash: 0, frameId: 'none', textColor: '#2a1f2d'
+      };
+      state.cover.back = {
+        preset: 0, title: 'Forever Kept', subtitle: 'Printed with ChatBook Studio',
+        blurb: 'Every laugh, late-night text, and shared memory — bound together in one place.',
+        photoUrl: '', bgUrl: '', wash: 0, frameId: 'none', textColor: '#2a1f2d'
+      };
+      state.dedication = {
+        front: 'For every late-night laugh, voice note, and memory we never want to lose.',
+        frontStyle: 'blank', back: '', includeExtra: true, extraStyle: 'paper-lined',
+        activeTab: 'front', videoFile: null, videoName: '', videoUrl: '',
+        videoCaption: 'Scan to watch a special message for you ❤️'
+      };
+      document.getElementById('thread-selector-wrap').style.display = 'none';
+      document.getElementById('thread-quick-select').style.display = 'none';
+      syncAllDesignControlsFromState();
+      loadSampleChat();
+      setSaveStatus('Auto-Save Ready', '');
+      showBanner('Started a fresh book. Saved progress has been cleared.', 'info');
+    }
+
+    // Initialize: restore saved book from IndexedDB if present, otherwise load sample chat
+    (async function bootApp() {
+      document.getElementById('dedication-text').value = state.dedication.front;
+      initGalleries();
+      checkCloudStatus();
+      const restored = await restoreSavedProject();
+      if (!restored) {
+        loadSampleChat();
+      }
+      // Only re-paginate after fonts load if fonts weren't already loaded during boot
+      if (document.fonts && document.fonts.status !== 'loaded' && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          invalidateHeightCache();
+          paginateAndRender();
+        });
+      }
+    })();
   </script>
 </body>
 </html>
