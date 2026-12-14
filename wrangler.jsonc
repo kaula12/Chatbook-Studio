@@ -1,0 +1,19 @@
+{
+  "name": "chatbook-studio",
+  "main": "./worker.js",
+  "compatibility_date": "2026-12-14",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  }
+  // Optional: You can either bind MEDIA_BUCKET in the Cloudflare Dashboard
+  // (Settings -> Bindings -> Add -> R2 bucket -> Variable name: MEDIA_BUCKET)
+  // OR uncomment below and replace "chatbook-media" with your actual R2 bucket name:
+  // ,
+  // "r2_buckets": [
+  //   {
+  //     "binding": "MEDIA_BUCKET",
+  //     "bucket_name": "chatbook-media"
+  //   }
+  // ]
+}
