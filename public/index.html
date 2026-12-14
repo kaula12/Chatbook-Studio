@@ -597,6 +597,140 @@
     .dedication-qr-status.ok { color: #065f46; }
     .dedication-qr-status.err { color: #991b1b; }
 
+    /* Memories Scrapbook Workspace */
+    .memories-toolbar {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center;
+      margin-bottom: 12px; max-width: 920px; width: 100%;
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 9px 14px;
+    }
+    .memories-toolbar input[type="text"], .memories-toolbar select {
+      padding: 5px 9px; border: 1px solid var(--border); border-radius: 8px;
+      font-family: inherit; font-size: 12px;
+    }
+    .memories-page-inner {
+      position: relative; z-index: 3;
+      width: 100%; height: 100%;
+      padding: 11mm 9mm 12mm 9mm;
+      display: flex; flex-direction: column;
+    }
+    .a5-page.has-frame .memories-page-inner {
+      padding: 13mm 11mm 13.5mm 11mm;
+    }
+    .memories-heading {
+      font-family: var(--book-heading-font);
+      font-size: 15pt; font-weight: 700; text-align: center;
+      color: #2a1f2d; margin: 0 0 4mm 0; flex-shrink: 0;
+    }
+    .memories-grid {
+      flex: 1; min-height: 0;
+      display: grid;
+      gap: 4.5mm;
+      align-content: center;
+      justify-items: center;
+    }
+    .memories-grid.per-2 {
+      grid-template-columns: 1fr;
+      grid-template-rows: repeat(2, 1fr);
+      gap: 6mm;
+    }
+    .memories-grid.per-4 {
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+    }
+    .memories-grid.per-6 {
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 3.5mm;
+    }
+    .memory-card {
+      position: relative;
+      width: 94%; height: 94%;
+      background: #ffffff;
+      padding: 2.8mm 2.8mm 5.2mm 2.8mm;
+      border-radius: 2.5px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.14), 0 1px 3px rgba(0,0,0,0.08);
+      display: flex; flex-direction: column;
+      transform: translate(var(--mx, 0px), var(--my, 0px)) rotate(var(--mrot, 0deg));
+      transition: transform 0.15s ease;
+    }
+    .memory-tape {
+      position: absolute; top: -2.4mm; left: 50%;
+      transform: translateX(-50%) rotate(var(--trot, -2deg));
+      width: 15mm; height: 4.2mm;
+      background: var(--tape-color, rgba(244, 182, 210, 0.72));
+      border-radius: 1px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+      pointer-events: none; z-index: 2;
+    }
+    .memory-media-box {
+      position: relative;
+      flex: 1; min-height: 0; width: 100%;
+      background: #f3efea;
+      overflow: hidden; border-radius: 1.5px;
+    }
+    .memory-media-box img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .memory-video-badge {
+      position: absolute; top: 4px; left: 4px;
+      background: rgba(20, 17, 24, 0.78); color: #fff;
+      font-size: 5.5pt; font-weight: 700; letter-spacing: 0.04em;
+      padding: 1.5px 5px; border-radius: 999px;
+    }
+    .memory-video-qr-row {
+      display: flex; align-items: center; gap: 5px;
+      margin-top: 2.2mm; padding: 2px 3px;
+      background: #faf8f6; border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 4px; flex-shrink: 0;
+    }
+    .memory-video-qr-svg {
+      width: 12.5mm; height: 12.5mm; flex-shrink: 0;
+      background: #fff; padding: 1px; border-radius: 2px;
+    }
+    .memories-grid.per-2 .memory-video-qr-svg {
+      width: 17mm; height: 17mm;
+    }
+    .memories-grid.per-6 .memory-video-qr-svg {
+      width: 10.5mm; height: 10.5mm;
+    }
+    .memory-video-qr-svg svg { width: 100%; height: 100%; display: block; }
+    .memory-video-qr-meta {
+      min-width: 0; flex: 1; text-align: left;
+    }
+    .memory-video-qr-label {
+      font-size: 5.8pt; font-weight: 700; color: #262220;
+    }
+    .memory-video-qr-sub {
+      font-size: 5.1pt; color: #6b6560; margin-top: 1px;
+    }
+    .memory-caption {
+      font-family: 'Caveat', cursive;
+      font-size: 9pt; line-height: 1.1; color: #3a332e;
+      text-align: center; margin-top: 2mm;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      flex-shrink: 0; min-height: 3.5mm;
+    }
+    .memories-grid.per-6 .memory-caption {
+      font-size: 7.5pt; margin-top: 1.4mm;
+    }
+    .memory-card-actions {
+      position: absolute; top: 3px; right: 3px; z-index: 6;
+      display: none; gap: 3px;
+      background: rgba(20, 17, 24, 0.82); padding: 2px 5px; border-radius: 999px;
+    }
+    .memory-card:hover .memory-card-actions { display: flex; }
+    .memory-card-actions button {
+      border: none; background: transparent; color: #fff;
+      font-size: 10px; cursor: pointer; padding: 1px 3px;
+    }
+    .memories-empty {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; color: #78716c; gap: 8px; padding: 14mm;
+      border: 1.5px dashed rgba(109, 27, 123, 0.28); border-radius: 10px;
+      background: rgba(255,255,255,0.65);
+    }
+
     /* Progress Toast */
     .progress-bar-wrap {
       position: fixed; bottom: 18px; right: 18px; z-index: 300;
@@ -620,7 +754,7 @@
         print-color-adjust: exact !important;
       }
       .topbar, .subtoolbar, .stage, .popover, .progress-bar-wrap, #measure-sandbox { display: none !important; }
-      .qr-test-link, .edit-controls, .qr-pending-hint, .qr-pending-action { display: none !important; }
+      .qr-test-link, .edit-controls, .qr-pending-hint, .qr-pending-action, .memory-card-actions { display: none !important; }
       .qr-pending {
         background: rgba(255,255,255,0.9) !important;
         border: 1px solid rgba(0,0,0,0.14) !important;
@@ -663,6 +797,7 @@
       <button class="workspace-tab" data-ws="cover">Cover</button>
       <button class="workspace-tab" data-ws="dedication">Dedication &amp; Blank Page</button>
       <button class="workspace-tab active" data-ws="chat">Chat</button>
+      <button class="workspace-tab" data-ws="memories">Memories</button>
     </div>
 
     <div class="top-actions">
@@ -964,6 +1099,36 @@
       </div>
       <div class="spread-wrapper" id="spread-wrapper"></div>
     </section>
+
+    <!-- MEMORIES SCRAPBOOK WORKSPACE -->
+    <section class="workspace-view" id="ws-memories">
+      <div class="memories-toolbar">
+        <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+          + Upload Photos &amp; Videos
+          <input type="file" id="memories-upload-input" accept="image/*,video/*" multiple hidden />
+        </label>
+        <input type="text" id="memories-title-input" value="Our Favorite Memories ✨" placeholder="Memories section title..." style="width:190px;" />
+        <select id="memories-layout-select" title="Memories per page">
+          <option value="4" selected>Scattered Polaroids (4 / page)</option>
+          <option value="6">Cozy Collage (6 / page)</option>
+          <option value="2">Large Keepsakes (2 / page)</option>
+        </select>
+        <button class="btn btn-sm" id="btn-shuffle-memories" title="Randomize scatter angles &amp; order">🔀 Shuffle Scatter</button>
+        <button class="btn btn-sm" id="btn-upload-memories-r2" title="Upload all memory videos to Cloudflare R2">☁ Upload Videos to R2</button>
+        <label style="font-size:12px; display:flex; align-items:center; gap:5px; cursor:pointer;">
+          <input type="checkbox" id="include-memories-pages" checked />
+          Include in Book
+        </label>
+        <button class="btn btn-sm" id="btn-clear-memories" style="display:none;">Clear All</button>
+      </div>
+      <div class="spread-nav" id="memories-spread-nav">
+        <button class="btn btn-sm" id="btn-mem-prev">&larr; Prev</button>
+        <span id="mem-spread-indicator">Memories Page 1 of 1</span>
+        <button class="btn btn-sm" id="btn-mem-next">Next &rarr;</button>
+        <span class="spread-meta" id="mem-stats">0 photos &amp; videos</span>
+      </div>
+      <div class="spread-wrapper" id="memories-spread-wrapper"></div>
+    </section>
   </main>
 
   <!-- Hidden Offscreen Measurement Sandbox -->
@@ -1260,6 +1425,48 @@
         });
       }
 
+      async function getAllMemoryBlobs() {
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const files = {};
+          const thumbs = {};
+          const tx = db.transaction('blobs', 'readonly');
+          const req = tx.objectStore('blobs').openCursor();
+          req.onsuccess = e => {
+            const cursor = e.target.result;
+            if (!cursor) { resolve({ files, thumbs }); return; }
+            const k = String(cursor.key);
+            if (k.startsWith('memory:')) {
+              files[k.slice('memory:'.length)] = cursor.value;
+            } else if (k.startsWith('memory_thumb:')) {
+              thumbs[k.slice('memory_thumb:'.length)] = cursor.value;
+            }
+            cursor.continue();
+          };
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function clearMemoryBlobs() {
+        const db = await open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction('blobs', 'readwrite');
+          const store = tx.objectStore('blobs');
+          const req = store.openKeyCursor();
+          req.onsuccess = e => {
+            const cursor = e.target.result;
+            if (!cursor) return;
+            const k = String(cursor.key);
+            if (k.startsWith('memory:') || k.startsWith('memory_thumb:')) {
+              store.delete(cursor.key);
+            }
+            cursor.continue();
+          };
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
       async function clearAll() {
         const db = await open();
         return new Promise((resolve, reject) => {
@@ -1281,6 +1488,8 @@
         deleteBlob,
         clearChatMediaBlobs,
         getAllChatMediaBlobs,
+        getAllMemoryBlobs,
+        clearMemoryBlobs,
         clearAll
       };
     })();
@@ -1352,6 +1561,24 @@
           videoUrl: state.dedication.videoUrl,
           videoCaption: state.dedication.videoCaption,
           hasVideoFile: Boolean(state.dedication.videoFile)
+        },
+        memories: {
+          enabled: state.memories.enabled,
+          title: state.memories.title,
+          perPage: state.memories.perPage,
+          spreadIndex: state.memories.spreadIndex,
+          items: state.memories.items.map(it => ({
+            id: it.id,
+            type: it.type,
+            name: it.name,
+            caption: it.caption || '',
+            cloudUrl: it.cloudUrl || '',
+            angle: it.angle,
+            offsetX: it.offsetX,
+            offsetY: it.offsetY,
+            tapeAngle: it.tapeAngle,
+            tapeColor: it.tapeColor
+          }))
         },
         design: {
           bgPreset: state.design.bgPreset,
@@ -1453,6 +1680,14 @@
         videoUrl: '',
         videoCaption: 'Scan to watch a special message for you ❤️'
       },
+      memories: {
+        enabled: true,
+        title: 'Our Favorite Memories ✨',
+        perPage: 4,
+        spreadIndex: 0,
+        items: []
+      },
+      memoryBlobs: {}, // id -> { fileBlob, thumbBlob }
       design: {
         bgPreset: 3, // Warm Ivory default for clean book readability
         customBgUrl: '',
@@ -3510,6 +3745,12 @@
       syncCoverControls();
       renderCover();
       renderDedicationView();
+
+      // Memories controls
+      document.getElementById('memories-title-input').value = state.memories.title || '';
+      document.getElementById('memories-layout-select').value = String(state.memories.perPage || 4);
+      document.getElementById('include-memories-pages').checked = state.memories.enabled !== false;
+      renderMemoriesSpread();
     }
 
     function syncCoverControls() {
@@ -3626,13 +3867,519 @@
     }
 
     /* ============================================================
+       8B. MEMORIES SCRAPBOOK PAGES (SCATTERED PHOTOS & VIDEO QRs)
+       ============================================================ */
+    const MEMORY_TAPE_COLORS = [
+      'rgba(244, 182, 210, 0.74)',
+      'rgba(196, 181, 253, 0.74)',
+      'rgba(167, 243, 208, 0.74)',
+      'rgba(253, 230, 138, 0.78)',
+      'rgba(186, 230, 253, 0.76)',
+      'rgba(254, 215, 170, 0.76)'
+    ];
+
+    function makeScatterStyle(idx) {
+      const sign = idx % 2 === 0 ? -1 : 1;
+      const angle = Number((sign * (1.2 + Math.random() * 2.4)).toFixed(2));
+      const offsetX = Math.round((Math.random() * 8) - 4);
+      const offsetY = Math.round((Math.random() * 8) - 4);
+      const tapeAngle = Number(((Math.random() * 6) - 3).toFixed(2));
+      const tapeColor = MEMORY_TAPE_COLORS[(idx + Math.floor(Math.random() * MEMORY_TAPE_COLORS.length)) % MEMORY_TAPE_COLORS.length];
+      return { angle, offsetX, offsetY, tapeAngle, tapeColor };
+    }
+
+    function captureVideoThumbnail(file) {
+      return new Promise(resolve => {
+        const tempUrl = URL.createObjectURL(file);
+        const video = document.createElement('video');
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = 'metadata';
+        video.src = tempUrl;
+
+        let settled = false;
+        const finish = result => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          try { URL.revokeObjectURL(tempUrl); } catch (e) {}
+          video.removeAttribute('src');
+          video.load();
+          resolve(result);
+        };
+
+        const timer = setTimeout(() => finish(null), 3500);
+
+        video.onloadedmetadata = () => {
+          try {
+            const seekTo = isFinite(video.duration) && video.duration > 0.4
+              ? Math.min(0.6, video.duration / 3)
+              : 0;
+            video.currentTime = seekTo;
+          } catch (e) {
+            finish(null);
+          }
+        };
+
+        video.onseeked = () => {
+          try {
+            const vw = video.videoWidth || 480;
+            const vh = video.videoHeight || 360;
+            const scale = Math.min(1, 480 / Math.max(vw, vh));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(vw * scale));
+            canvas.height = Math.max(1, Math.round(vh * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(blob => {
+              if (!blob) { finish(null); return; }
+              finish({ blob, url: URL.createObjectURL(blob) });
+            }, 'image/jpeg', 0.82);
+          } catch (e) {
+            finish(null);
+          }
+        };
+
+        video.onerror = () => finish(null);
+      });
+    }
+
+    async function handleMemoriesUpload(fileList) {
+      const files = [...(fileList || [])];
+      if (!files.length) return;
+      showProgress(`Adding ${files.length} memory item(s)...`, 15);
+
+      const blobsToSave = [];
+      let hasNewVideos = false;
+
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const isVideo = (f.type || '').startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(f.name || '');
+        const id = `mem_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`;
+        const scatter = makeScatterStyle(state.memories.items.length);
+
+        const item = {
+          id,
+          type: isVideo ? 'video' : 'photo',
+          name: f.name || (isVideo ? 'memory_video.mp4' : 'memory_photo.jpg'),
+          caption: '',
+          url: isVideo ? '' : URL.createObjectURL(f),
+          thumbUrl: '',
+          cloudUrl: '',
+          ...scatter
+        };
+
+        let thumbBlob = null;
+        if (isVideo) {
+          hasNewVideos = true;
+          showProgress(`Capturing thumbnail for ${item.name} (${i + 1}/${files.length})...`, 20 + Math.round(((i + 1) / files.length) * 50));
+          const thumb = await captureVideoThumbnail(f);
+          if (thumb) {
+            item.thumbUrl = thumb.url;
+            thumbBlob = thumb.blob;
+            blobsToSave.push([`memory_thumb:${id}`, thumbBlob]);
+          }
+        }
+
+        state.memoryBlobs[id] = { fileBlob: f, thumbBlob };
+        blobsToSave.push([`memory:${id}`, f]);
+        state.memories.items.push(item);
+      }
+
+      if (blobsToSave.length) {
+        ProjectStore.putBlobsBatch(blobsToSave).catch(() => {});
+      }
+
+      // Jump to the last memories spread so the user sees the newly added items immediately
+      const perPage = Number(state.memories.perPage) || 4;
+      const totalPages = Math.max(1, Math.ceil(state.memories.items.length / perPage));
+      state.memories.spreadIndex = Math.max(0, Math.ceil(totalPages / 2) - 1);
+
+      renderMemoriesSpread();
+      await saveProjectStateNow();
+      hideProgress();
+
+      if (hasNewVideos && state.design.autoUploadR2) {
+        if (!state.r2Available) await checkCloudStatus();
+        if (state.r2Available) {
+          await uploadMemoryVideosToR2();
+        }
+      }
+    }
+
+    async function uploadMemoryVideosToR2() {
+      const pending = state.memories.items.filter(it =>
+        it.type === 'video' && !it.cloudUrl && state.memoryBlobs[it.id] && state.memoryBlobs[it.id].fileBlob
+      );
+      if (!pending.length) return { uploaded: 0, failed: 0 };
+
+      if (!state.r2Available) await checkCloudStatus();
+      if (!state.r2Available) {
+        showBanner(
+          'Cloudflare R2 is not bound on this Worker. Add r2_buckets (MEDIA_BUCKET) in wrangler.jsonc before running "npx wrangler deploy" so memory video QR codes can go live.',
+          'err'
+        );
+        return { uploaded: 0, failed: 0, notBound: true };
+      }
+
+      const pill = document.getElementById('cloud-status');
+      pill.textContent = `Uploading 0/${pending.length}...`;
+      pill.className = 'cloud-pill uploading';
+
+      let completed = 0;
+      let uploaded = 0;
+      let failed = 0;
+      let lastError = '';
+      let cursor = 0;
+
+      async function uploadOne(it) {
+        const blob = state.memoryBlobs[it.id].fileBlob;
+        const safeName = `${it.id}_${it.name || 'memory.mp4'}`;
+        let ok = false;
+        let errMsg = '';
+        for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+          try {
+            const fd = new FormData();
+            fd.append('file', blob, safeName);
+            fd.append('bookId', state.bookId);
+            fd.append('mediaType', 'video');
+            const res = await fetch('/api/upload', { method: 'POST', body: fd });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.url) {
+              it.cloudUrl = data.url;
+              ok = true;
+            } else {
+              errMsg = data.error || `HTTP ${res.status}`;
+              if (res.status >= 400 && res.status < 500) break;
+            }
+          } catch (e) {
+            errMsg = e.message || 'Network error';
+          }
+          if (!ok && attempt < 2) await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+        }
+        if (ok) uploaded++;
+        else { failed++; lastError = errMsg; }
+        completed++;
+        showProgress(`Uploading memory videos (${completed}/${pending.length}) to R2...`, Math.round((completed / pending.length) * 100));
+        pill.textContent = `Uploading ${completed}/${pending.length}...`;
+      }
+
+      const CONCURRENCY = Math.min(3, pending.length);
+      const workers = [];
+      for (let w = 0; w < CONCURRENCY; w++) {
+        workers.push((async () => {
+          while (cursor < pending.length) {
+            const item = pending[cursor++];
+            await uploadOne(item);
+          }
+        })());
+      }
+      await Promise.all(workers);
+      hideProgress();
+
+      if (failed > 0) {
+        pill.textContent = `R2 Upload: ${failed} failed`;
+        pill.className = 'cloud-pill error';
+        showBanner(`${failed} memory video upload(s) failed (${lastError}). Click "Upload Videos to R2" to retry.`, 'err');
+      } else {
+        pill.textContent = 'Cloudflare R2 Ready';
+        pill.className = 'cloud-pill ready';
+        if (uploaded > 0) {
+          showBanner(`Uploaded ${uploaded} memory video(s) to Cloudflare R2. QR codes are live!`, 'info');
+        }
+      }
+
+      renderMemoriesSpread();
+      if (uploaded > 0) await saveProjectStateNow();
+      return { uploaded, failed, lastError };
+    }
+
+    function getMemoryVideoQrUrl(it) {
+      if (it.cloudUrl) return it.cloudUrl;
+      if (state.design.baseMediaUrl && it.name) {
+        return state.design.baseMediaUrl.replace(/\/+$/, '') + '/' + encodeURIComponent(it.name);
+      }
+      return '';
+    }
+
+    function buildMemoriesPageElement(itemsChunk, pageIdx, totalMemPages, { extraClass = '', interactive = true } = {}) {
+      const hasFrame = state.design.frameId && state.design.frameId !== 'none';
+      const page = document.createElement('div');
+      page.className = `a5-page ${hasFrame ? 'has-frame' : ''} ${extraClass}`;
+
+      const bgLayer = document.createElement('div');
+      bgLayer.className = 'page-bg-layer';
+      applyPageBackground(bgLayer);
+
+      const washLayer = document.createElement('div');
+      washLayer.className = 'page-wash-layer';
+      washLayer.style.background = `rgba(255,255,255,${state.design.wash / 100})`;
+
+      page.appendChild(bgLayer);
+      page.appendChild(washLayer);
+
+      if (hasFrame) {
+        const frameLayer = document.createElement('div');
+        frameLayer.className = 'page-frame-layer';
+        frameLayer.innerHTML = getFrameSvg(state.design.frameId);
+        page.appendChild(frameLayer);
+      }
+
+      const inner = document.createElement('div');
+      inner.className = 'memories-page-inner';
+
+      if (pageIdx === 0 && state.memories.title) {
+        const h = document.createElement('div');
+        h.className = 'memories-heading';
+        h.textContent = state.memories.title;
+        inner.appendChild(h);
+      }
+
+      if (!itemsChunk.length) {
+        const empty = document.createElement('div');
+        empty.className = 'memories-empty';
+        empty.innerHTML = `<div style="font-size:28px;">📸 🎬</div><div style="font-weight:700; font-size:13px; color:#2a1f2d;">Your Memories Scrapbook</div><div style="font-size:11.5px; max-width:260px;">Upload random photos and videos above — they will be scattered neatly as Polaroids here with scannable QR codes for every video.</div>`;
+        inner.appendChild(empty);
+      } else {
+        const perPage = Number(state.memories.perPage) || 4;
+        const grid = document.createElement('div');
+        grid.className = `memories-grid per-${perPage}`;
+
+        itemsChunk.forEach(it => {
+          const card = document.createElement('div');
+          card.className = 'memory-card';
+          card.style.setProperty('--mrot', `${it.angle || 0}deg`);
+          card.style.setProperty('--mx', `${it.offsetX || 0}px`);
+          card.style.setProperty('--my', `${it.offsetY || 0}px`);
+          card.style.setProperty('--trot', `${it.tapeAngle || -2}deg`);
+          card.style.setProperty('--tape-color', it.tapeColor || MEMORY_TAPE_COLORS[0]);
+
+          const tape = document.createElement('div');
+          tape.className = 'memory-tape';
+          card.appendChild(tape);
+
+          // Hover action buttons on screen (hidden in print)
+          if (interactive) {
+            const actions = document.createElement('div');
+            actions.className = 'memory-card-actions';
+
+            const capBtn = document.createElement('button');
+            capBtn.title = 'Edit caption';
+            capBtn.textContent = '✎';
+            capBtn.onclick = () => {
+              const next = prompt('Memory caption (appears at bottom of Polaroid):', it.caption || '');
+              if (next !== null) {
+                it.caption = next.trim();
+                renderMemoriesSpread();
+                scheduleAutoSave();
+              }
+            };
+
+            const tiltBtn = document.createElement('button');
+            tiltBtn.title = 'Re-tilt Polaroid';
+            tiltBtn.textContent = '↻';
+            tiltBtn.onclick = () => {
+              Object.assign(it, makeScatterStyle(Math.floor(Math.random() * 10)));
+              renderMemoriesSpread();
+              scheduleAutoSave();
+            };
+
+            const delBtn = document.createElement('button');
+            delBtn.title = 'Remove memory';
+            delBtn.textContent = '✕';
+            delBtn.onclick = () => {
+              const idx = state.memories.items.findIndex(x => x.id === it.id);
+              if (idx >= 0) state.memories.items.splice(idx, 1);
+              if (it.url && it.url.startsWith('blob:')) { try { URL.revokeObjectURL(it.url); } catch (e) {} }
+              if (it.thumbUrl && it.thumbUrl.startsWith('blob:')) { try { URL.revokeObjectURL(it.thumbUrl); } catch (e) {} }
+              delete state.memoryBlobs[it.id];
+              saveAssetBlobSafe(`memory:${it.id}`, null);
+              saveAssetBlobSafe(`memory_thumb:${it.id}`, null);
+              renderMemoriesSpread();
+              scheduleAutoSave();
+            };
+
+            actions.appendChild(capBtn);
+            actions.appendChild(tiltBtn);
+            actions.appendChild(delBtn);
+            card.appendChild(actions);
+          }
+
+          // Media area (Photo OR Video Thumbnail)
+          const mediaBox = document.createElement('div');
+          mediaBox.className = 'memory-media-box';
+
+          if (it.type === 'photo' && it.url) {
+            const img = document.createElement('img');
+            img.src = it.url;
+            img.alt = it.caption || it.name || 'Memory photo';
+            mediaBox.appendChild(img);
+          } else if (it.type === 'video') {
+            if (it.thumbUrl) {
+              const img = document.createElement('img');
+              img.src = it.thumbUrl;
+              img.alt = it.caption || it.name || 'Memory video';
+              mediaBox.appendChild(img);
+            } else {
+              const placeholder = document.createElement('div');
+              placeholder.style.cssText = 'width:100%; height:100%; display:grid; place-items:center; background:linear-gradient(135deg,#2a1f2d,#4a0e54); color:#fff; font-size:22px;';
+              placeholder.textContent = '🎬';
+              mediaBox.appendChild(placeholder);
+            }
+            const badge = document.createElement('div');
+            badge.className = 'memory-video-badge';
+            badge.textContent = '▶ VIDEO';
+            mediaBox.appendChild(badge);
+          }
+          card.appendChild(mediaBox);
+
+          // Video QR Row
+          if (it.type === 'video') {
+            const qrUrl = getMemoryVideoQrUrl(it);
+            if (qrUrl) {
+              const qrRow = document.createElement('div');
+              qrRow.className = 'memory-video-qr-row';
+
+              const svgWrap = document.createElement('div');
+              svgWrap.className = 'memory-video-qr-svg';
+              svgWrap.innerHTML = QR.makeQR(qrUrl);
+              qrRow.appendChild(svgWrap);
+
+              const meta = document.createElement('div');
+              meta.className = 'memory-video-qr-meta';
+              const lbl = document.createElement('div');
+              lbl.className = 'memory-video-qr-label';
+              lbl.textContent = 'Scan to Watch';
+              const sub = document.createElement('div');
+              sub.className = 'memory-video-qr-sub';
+              sub.textContent = 'Video memory';
+              if (interactive) {
+                const link = document.createElement('a');
+                link.className = 'qr-test-link';
+                link.href = qrUrl;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = 'Test ↗';
+                sub.appendChild(link);
+              }
+              meta.appendChild(lbl);
+              meta.appendChild(sub);
+              qrRow.appendChild(meta);
+              card.appendChild(qrRow);
+            } else {
+              const pending = document.createElement('div');
+              pending.className = 'qr-pending';
+              pending.style.marginTop = '2mm';
+              const lbl = document.createElement('span');
+              lbl.textContent = '🎬 Video Memory';
+              pending.appendChild(lbl);
+              if (interactive) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'qr-pending-action';
+                btn.textContent = state.r2Available ? 'Upload to R2' : 'Check R2';
+                btn.onclick = () => uploadMemoryVideosToR2();
+                pending.appendChild(btn);
+              }
+              card.appendChild(pending);
+            }
+          }
+
+          // Handwritten Caption
+          if (it.caption || interactive) {
+            const cap = document.createElement('div');
+            cap.className = 'memory-caption';
+            if (it.caption) {
+              cap.textContent = it.caption;
+            } else if (interactive) {
+              cap.style.color = '#b5ada6';
+              cap.style.cursor = 'pointer';
+              cap.textContent = 'Click ✎ to add caption';
+              cap.onclick = () => {
+                const next = prompt('Memory caption:', '');
+                if (next !== null) {
+                  it.caption = next.trim();
+                  renderMemoriesSpread();
+                  scheduleAutoSave();
+                }
+              };
+            }
+            card.appendChild(cap);
+          }
+
+          grid.appendChild(card);
+        });
+
+        inner.appendChild(grid);
+      }
+
+      page.appendChild(inner);
+
+      const footer = document.createElement('div');
+      footer.className = 'page-footer-num';
+      footer.textContent = totalMemPages > 1 ? `Memories • ${pageIdx + 1} / ${totalMemPages}` : 'Memories';
+      page.appendChild(footer);
+
+      return page;
+    }
+
+    function getMemoriesPages() {
+      const perPage = Number(state.memories.perPage) || 4;
+      const items = state.memories.items || [];
+      if (!items.length) return [[]];
+      const chunks = [];
+      for (let i = 0; i < items.length; i += perPage) {
+        chunks.push(items.slice(i, i + perPage));
+      }
+      return chunks;
+    }
+
+    function renderMemoriesSpread() {
+      const wrap = document.getElementById('memories-spread-wrapper');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+
+      const memPages = getMemoriesPages();
+      const maxSpread = Math.max(0, Math.ceil(memPages.length / 2) - 1);
+      if (state.memories.spreadIndex > maxSpread) state.memories.spreadIndex = maxSpread;
+
+      const leftIdx = state.memories.spreadIndex * 2;
+      const rightIdx = leftIdx + 1;
+
+      wrap.appendChild(
+        buildMemoriesPageElement(memPages[leftIdx] || [], leftIdx, memPages.length, {
+          extraClass: 'spread-page-left',
+          interactive: true
+        })
+      );
+      if (memPages[rightIdx]) {
+        wrap.appendChild(
+          buildMemoriesPageElement(memPages[rightIdx], rightIdx, memPages.length, {
+            extraClass: 'spread-page-right',
+            interactive: true
+          })
+        );
+      }
+
+      const photosCount = state.memories.items.filter(x => x.type === 'photo').length;
+      const videosCount = state.memories.items.filter(x => x.type === 'video').length;
+      document.getElementById('mem-spread-indicator').textContent =
+        `Memories Page ${leftIdx + 1}${memPages[rightIdx] ? ' – ' + (rightIdx + 1) : ''} of ${memPages.length}`;
+      document.getElementById('mem-stats').textContent =
+        `${photosCount} photo${photosCount === 1 ? '' : 's'} • ${videosCount} video${videosCount === 1 ? '' : 's'}`;
+      document.getElementById('btn-mem-prev').disabled = state.memories.spreadIndex <= 0;
+      document.getElementById('btn-mem-next').disabled = rightIdx + 1 >= memPages.length;
+      document.getElementById('btn-clear-memories').style.display = state.memories.items.length ? 'inline-flex' : 'none';
+    }
+
+    /* ============================================================
        9. PRINT / SAVE FULL-BLEED PDF & MEDIA PACK EXPORT (CHUNKED)
        ============================================================ */
     async function printBook() {
       // Ensure any background async pagination finishes before building print pages
       await activePaginationPromise;
 
-      // Upload any pending dedication video or chat videos/voice notes first
+      // Upload any pending dedication video, memory videos, or chat videos/voice notes first
       if (state.dedication.videoFile && !state.dedication.videoUrl) {
         await uploadDedicationVideo(state.dedication.videoFile);
       }
@@ -3640,6 +4387,9 @@
         if (!state.r2Available) await checkCloudStatus();
         if (state.r2Available) {
           await uploadAllMediaToR2();
+          if (state.memories.enabled && state.memories.items.some(x => x.type === 'video' && !x.cloudUrl)) {
+            await uploadMemoryVideosToR2();
+          }
         }
       }
 
@@ -3731,7 +4481,17 @@
         container.appendChild(extra);
       }
 
-      // 5. Back Cover
+      // 5. Memories Scrapbook Pages (scattered photos & video QR Polaroids)
+      if (state.memories.enabled && state.memories.items.length > 0) {
+        const memPages = getMemoriesPages();
+        memPages.forEach((chunk, idx) => {
+          container.appendChild(
+            buildMemoriesPageElement(chunk, idx, memPages.length, { interactive: false })
+          );
+        });
+      }
+
+      // 6. Back Cover
       if (state.cover.includeBack) {
         container.appendChild(buildCoverPrintPage(state.cover.back, true));
       }
@@ -3793,6 +4553,7 @@
         document.getElementById('ws-' + btn.dataset.ws).classList.add('active');
         document.getElementById('chat-subtoolbar').style.display = btn.dataset.ws === 'chat' ? 'flex' : 'none';
         document.querySelectorAll('.popover').forEach(p => p.classList.remove('open'));
+        if (btn.dataset.ws === 'memories') renderMemoriesSpread();
       };
     });
 
@@ -3857,6 +4618,9 @@
       const ok = await checkCloudStatus();
       if (ok) {
         await uploadAllMediaToR2();
+        if (state.memories.items.some(x => x.type === 'video' && !x.cloudUrl)) {
+          await uploadMemoryVideosToR2();
+        }
       } else {
         showBanner(
           'R2 is not bound on this deployment. Uncomment r2_buckets in wrangler.jsonc with your bucket name before running "npx wrangler deploy", or re-add MEDIA_BUCKET in Cloudflare Dashboard > Settings > Bindings.',
@@ -4117,6 +4881,79 @@
     document.getElementById('btn-print').onclick = printBook;
     document.getElementById('btn-export-media').onclick = exportMediaPack;
 
+    // Memories Scrapbook Controls
+    document.getElementById('memories-upload-input').onchange = e => {
+      const files = e.target.files;
+      handleMemoriesUpload(files);
+      e.target.value = '';
+    };
+    document.getElementById('memories-title-input').oninput = e => {
+      state.memories.title = e.target.value;
+      renderMemoriesSpread();
+      scheduleAutoSave();
+    };
+    document.getElementById('memories-layout-select').onchange = e => {
+      state.memories.perPage = Number(e.target.value) || 4;
+      state.memories.spreadIndex = 0;
+      renderMemoriesSpread();
+      scheduleAutoSave();
+    };
+    document.getElementById('include-memories-pages').onchange = e => {
+      state.memories.enabled = e.target.checked;
+      scheduleAutoSave();
+    };
+    document.getElementById('btn-shuffle-memories').onclick = () => {
+      // Fisher-Yates shuffle + fresh organic scatter angles & tape colors
+      const arr = state.memories.items;
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      arr.forEach((it, idx) => Object.assign(it, makeScatterStyle(idx)));
+      renderMemoriesSpread();
+      scheduleAutoSave();
+    };
+    document.getElementById('btn-upload-memories-r2').onclick = async () => {
+      const result = await uploadMemoryVideosToR2();
+      if (!result.notBound && result.uploaded === 0 && result.failed === 0) {
+        const vidCount = state.memories.items.filter(x => x.type === 'video').length;
+        showBanner(
+          vidCount
+            ? `All ${vidCount} memory video(s) are already uploaded to Cloudflare R2.`
+            : 'Upload at least one video in the Memories tab first.',
+          'info'
+        );
+      }
+    };
+    document.getElementById('btn-clear-memories').onclick = async () => {
+      if (!confirm('Remove all uploaded photos and videos from the Memories pages?')) return;
+      state.memories.items.forEach(it => {
+        if (it.url && it.url.startsWith('blob:')) { try { URL.revokeObjectURL(it.url); } catch (e) {} }
+        if (it.thumbUrl && it.thumbUrl.startsWith('blob:')) { try { URL.revokeObjectURL(it.thumbUrl); } catch (e) {} }
+      });
+      state.memories.items = [];
+      state.memoryBlobs = {};
+      state.memories.spreadIndex = 0;
+      await ProjectStore.clearMemoryBlobs().catch(() => {});
+      renderMemoriesSpread();
+      await saveProjectStateNow();
+    };
+    document.getElementById('btn-mem-prev').onclick = () => {
+      if (state.memories.spreadIndex > 0) {
+        state.memories.spreadIndex--;
+        renderMemoriesSpread();
+        scheduleAutoSave();
+      }
+    };
+    document.getElementById('btn-mem-next').onclick = () => {
+      const maxSpread = Math.max(0, Math.ceil(getMemoriesPages().length / 2) - 1);
+      if (state.memories.spreadIndex < maxSpread) {
+        state.memories.spreadIndex++;
+        renderMemoriesSpread();
+        scheduleAutoSave();
+      }
+    };
+
     /* ============================================================
        11. AUTO-RESTORE SAVED PROJECT & RESET
        ============================================================ */
@@ -4173,6 +5010,12 @@
         vStatus.className = 'dedication-qr-status';
       }
       renderDedicationView();
+
+      // Memories controls
+      document.getElementById('memories-title-input').value = state.memories.title || '';
+      document.getElementById('memories-layout-select').value = String(state.memories.perPage || 4);
+      document.getElementById('include-memories-pages').checked = state.memories.enabled !== false;
+      renderMemoriesSpread();
     }
 
     async function indexSavedSourceZipInBackground() {
@@ -4236,7 +5079,7 @@
           Object.assign(state.dedication, saved.dedication, { videoFile: null });
         }
 
-        // Restore saved visual asset blobs (custom background, cover photos/bgs, dedication video)
+        // Restore saved visual asset blobs (custom background, cover photos/bgs, dedication video, memories)
         const [
           customBgBlob,
           frontPhotoBlob,
@@ -4244,7 +5087,8 @@
           backPhotoBlob,
           backBgBlob,
           dedVideoBlob,
-          chatBlobs
+          chatBlobs,
+          memBlobs
         ] = await Promise.all([
           saved.design?.hasCustomBg ? ProjectStore.getBlob('asset:customBg') : null,
           saved.cover?.front?.hasPhoto ? ProjectStore.getBlob('asset:cover_front_photo') : null,
@@ -4252,7 +5096,8 @@
           saved.cover?.back?.hasPhoto ? ProjectStore.getBlob('asset:cover_back_photo') : null,
           saved.cover?.back?.hasBg ? ProjectStore.getBlob('asset:cover_back_bg') : null,
           saved.dedication?.hasVideoFile ? ProjectStore.getBlob('asset:dedication_video') : null,
-          ProjectStore.getAllChatMediaBlobs()
+          ProjectStore.getAllChatMediaBlobs(),
+          ProjectStore.getAllMemoryBlobs()
         ]);
 
         if (customBgBlob) state.design.customBgUrl = URL.createObjectURL(customBgBlob);
@@ -4261,6 +5106,27 @@
         if (backPhotoBlob) state.cover.back.photoUrl = URL.createObjectURL(backPhotoBlob);
         if (backBgBlob) state.cover.back.bgUrl = URL.createObjectURL(backBgBlob);
         if (dedVideoBlob) state.dedication.videoFile = dedVideoBlob;
+
+        // Restore Memories scrapbook items & blobs
+        state.memoryBlobs = {};
+        if (saved.memories) {
+          state.memories.enabled = saved.memories.enabled !== false;
+          state.memories.title = saved.memories.title || 'Our Favorite Memories ✨';
+          state.memories.perPage = Number(saved.memories.perPage) || 4;
+          state.memories.spreadIndex = Number(saved.memories.spreadIndex) || 0;
+          state.memories.items = (saved.memories.items || []).map(it => {
+            const fileBlob = memBlobs && memBlobs.files ? memBlobs.files[it.id] : null;
+            const thumbBlob = memBlobs && memBlobs.thumbs ? memBlobs.thumbs[it.id] : null;
+            if (fileBlob || thumbBlob) {
+              state.memoryBlobs[it.id] = { fileBlob: fileBlob || null, thumbBlob: thumbBlob || null };
+            }
+            return {
+              ...it,
+              url: it.type === 'photo' && fileBlob ? URL.createObjectURL(fileBlob) : '',
+              thumbUrl: thumbBlob ? URL.createObjectURL(thumbBlob) : ''
+            };
+          });
+        }
 
         // Restore chat media files + persisted Cloudflare R2 cloudUrls
         state.mediaFiles = {};
@@ -4338,6 +5204,14 @@
         activeTab: 'front', videoFile: null, videoName: '', videoUrl: '',
         videoCaption: 'Scan to watch a special message for you ❤️'
       };
+      state.memories.items.forEach(it => {
+        if (it.url && it.url.startsWith('blob:')) { try { URL.revokeObjectURL(it.url); } catch (e) {} }
+        if (it.thumbUrl && it.thumbUrl.startsWith('blob:')) { try { URL.revokeObjectURL(it.thumbUrl); } catch (e) {} }
+      });
+      state.memories = {
+        enabled: true, title: 'Our Favorite Memories ✨', perPage: 4, spreadIndex: 0, items: []
+      };
+      state.memoryBlobs = {};
       document.getElementById('thread-selector-wrap').style.display = 'none';
       document.getElementById('thread-quick-select').style.display = 'none';
       syncAllDesignControlsFromState();
