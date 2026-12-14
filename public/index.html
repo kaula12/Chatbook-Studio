@@ -611,53 +611,70 @@
     .memories-page-inner {
       position: relative; z-index: 3;
       width: 100%; height: 100%;
-      padding: 11mm 9mm 12mm 9mm;
+      padding: 10mm 8.5mm 11.5mm 8.5mm;
       display: flex; flex-direction: column;
+      overflow: hidden;
     }
     .a5-page.has-frame .memories-page-inner {
-      padding: 13mm 11mm 13.5mm 11mm;
+      padding: 12.5mm 10.5mm 13mm 10.5mm;
     }
     .memories-heading {
+      position: relative; z-index: 5;
+      align-self: center;
       font-family: var(--book-heading-font);
-      font-size: 15pt; font-weight: 700; text-align: center;
-      color: #2a1f2d; margin: 0 0 4mm 0; flex-shrink: 0;
+      font-size: 13.5pt; font-weight: 700; text-align: center;
+      color: #2a1f2d;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(109, 27, 123, 0.14);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      padding: 1.8mm 6.5mm;
+      border-radius: 999px;
+      margin: 0 0 4mm 0;
+      max-width: 96%;
+      flex-shrink: 0;
     }
     .memories-grid {
-      flex: 1; min-height: 0;
+      flex: 1 1 0;
+      min-height: 0; min-width: 0;
+      width: 100%; height: 100%;
       display: grid;
-      gap: 4.5mm;
-      align-content: center;
+      gap: 4mm;
+      align-items: center;
       justify-items: center;
+      padding: 2mm 1.5mm;
+      overflow: hidden;
     }
     .memories-grid.per-2 {
-      grid-template-columns: 1fr;
-      grid-template-rows: repeat(2, 1fr);
-      gap: 6mm;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 5mm;
     }
     .memories-grid.per-4 {
-      grid-template-columns: repeat(2, 1fr);
-      grid-template-rows: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
     }
     .memories-grid.per-6 {
-      grid-template-columns: repeat(2, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      gap: 3.5mm;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 3mm;
     }
     .memory-card {
       position: relative;
-      width: 94%; height: 94%;
+      width: 92%; height: 92%;
+      min-width: 0; min-height: 0;
+      max-width: 100%; max-height: 100%;
       background: #ffffff;
-      padding: 2.8mm 2.8mm 5.2mm 2.8mm;
+      padding: 2.5mm 2.5mm 4mm 2.5mm;
       border-radius: 2.5px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.14), 0 1px 3px rgba(0,0,0,0.08);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.14), 0 1px 3px rgba(0,0,0,0.08);
       display: flex; flex-direction: column;
       transform: translate(var(--mx, 0px), var(--my, 0px)) rotate(var(--mrot, 0deg));
       transition: transform 0.15s ease;
     }
     .memory-tape {
-      position: absolute; top: -2.4mm; left: 50%;
+      position: absolute; top: -2.2mm; left: 50%;
       transform: translateX(-50%) rotate(var(--trot, -2deg));
-      width: 15mm; height: 4.2mm;
+      width: 14mm; height: 3.8mm;
       background: var(--tape-color, rgba(244, 182, 210, 0.72));
       border-radius: 1px;
       box-shadow: 0 1px 2px rgba(0,0,0,0.06);
@@ -665,12 +682,16 @@
     }
     .memory-media-box {
       position: relative;
-      flex: 1; min-height: 0; width: 100%;
+      flex: 1 1 0;
+      min-height: 0; min-width: 0;
+      width: 100%;
       background: #f3efea;
       overflow: hidden; border-radius: 1.5px;
     }
     .memory-media-box img {
-      width: 100%; height: 100%; object-fit: cover; display: block;
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover; display: block;
     }
     .memory-video-badge {
       position: absolute; top: 4px; left: 4px;
@@ -3880,10 +3901,10 @@
 
     function makeScatterStyle(idx) {
       const sign = idx % 2 === 0 ? -1 : 1;
-      const angle = Number((sign * (1.2 + Math.random() * 2.4)).toFixed(2));
-      const offsetX = Math.round((Math.random() * 8) - 4);
-      const offsetY = Math.round((Math.random() * 8) - 4);
-      const tapeAngle = Number(((Math.random() * 6) - 3).toFixed(2));
+      const angle = Number((sign * (0.9 + Math.random() * 1.6)).toFixed(2));
+      const offsetX = Math.round((Math.random() * 4) - 2);
+      const offsetY = Math.round((Math.random() * 4) - 2);
+      const tapeAngle = Number(((Math.random() * 5) - 2.5).toFixed(2));
       const tapeColor = MEMORY_TAPE_COLORS[(idx + Math.floor(Math.random() * MEMORY_TAPE_COLORS.length)) % MEMORY_TAPE_COLORS.length];
       return { angle, offsetX, offsetY, tapeAngle, tapeColor };
     }
@@ -4128,7 +4149,7 @@
       const inner = document.createElement('div');
       inner.className = 'memories-page-inner';
 
-      if (pageIdx === 0 && state.memories.title) {
+      if (state.memories.title) {
         const h = document.createElement('div');
         h.className = 'memories-heading';
         h.textContent = state.memories.title;
@@ -4594,10 +4615,21 @@
     document.getElementById('thread-select').onchange = e => switchThread(e.target.value);
     document.getElementById('thread-quick-select').onchange = e => switchThread(e.target.value);
 
-    document.getElementById('filter-start').onchange = e => { state.design.startDate = e.target.value; paginateAndRender(); scheduleAutoSave(); };
-    document.getElementById('filter-end').onchange = e => { state.design.endDate = e.target.value; paginateAndRender(); scheduleAutoSave(); };
+    document.getElementById('filter-start').onchange = e => {
+      state.design.startDate = e.target.value;
+      state.spreadIndex = 0; // Start of the new date interval becomes Page 1
+      paginateAndRender();
+      scheduleAutoSave();
+    };
+    document.getElementById('filter-end').onchange = e => {
+      state.design.endDate = e.target.value;
+      state.spreadIndex = 0; // Reset view to Page 1 of the filtered interval
+      paginateAndRender();
+      scheduleAutoSave();
+    };
     document.getElementById('btn-clear-dates').onclick = () => {
       state.design.startDate = ''; state.design.endDate = '';
+      state.spreadIndex = 0; // Jump back to Page 1 when resetting the interval
       document.getElementById('filter-start').value = '';
       document.getElementById('filter-end').value = '';
       paginateAndRender();
