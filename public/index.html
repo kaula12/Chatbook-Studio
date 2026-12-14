@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChatBook Studio — Instagram & Archive Book Creator</title>
+  <title>ChatBook Studio — Instagram &amp; Archive Book Creator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Nunito:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,700;1,400&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <style>
     :root {
       --brand: #6d1b7b;
@@ -21,13 +22,13 @@
       --font-ui: 'DM Sans', system-ui, -apple-system, sans-serif;
       --book-font: 'DM Sans', sans-serif;
       --book-heading-font: 'Playfair Display', serif;
-      --book-font-size: 7pt;
-      --book-line-height: 1.28;
+      --book-font-size: 7.5pt;
+      --book-line-height: 1.32;
     }
 
     * { box-sizing: border-box; }
     html, body {
-      margin: 0; padding: 0; height: 100%;
+      margin: 0; padding: 0; min-height: 100%;
       font-family: var(--font-ui);
       background: var(--bg-workspace);
       color: var(--text);
@@ -75,6 +76,7 @@
       transition: all 0.15s;
     }
     .btn:hover { border-color: var(--brand); color: var(--brand); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary {
       background: var(--brand); color: #fff; border-color: var(--brand);
     }
@@ -89,6 +91,7 @@
     }
     .cloud-pill.ready { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
     .cloud-pill.uploading { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .cloud-pill.error { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
 
     /* Sub Toolbar */
     .subtoolbar {
@@ -107,11 +110,17 @@
     .tool-pill.active, .tool-pill:hover {
       background: var(--brand-light); border-color: var(--brand); color: var(--brand);
     }
+    .thread-quick-select {
+      padding: 5px 12px; border-radius: 999px;
+      border: 1px solid var(--brand); background: var(--brand-light); color: var(--brand);
+      font-family: inherit; font-size: 12px; font-weight: 600;
+      max-width: 240px; cursor: pointer;
+    }
 
     /* Popover Panel */
     .popover {
       position: fixed; top: 108px; left: 50%; transform: translateX(-50%);
-      width: min(560px, 94vw); max-height: 75vh; overflow-y: auto;
+      width: min(580px, 94vw); max-height: 75vh; overflow-y: auto;
       background: #fff; border: 1px solid var(--brand);
       border-radius: 14px; box-shadow: 0 18px 45px rgba(0,0,0,0.16);
       padding: 16px; z-index: 200; display: none;
@@ -148,14 +157,25 @@
 
     /* Main Stage */
     .stage {
-      padding: 20px 16px 40px;
+      padding: 16px 16px 40px;
       display: flex; flex-direction: column; align-items: center;
       min-height: calc(100vh - 110px);
     }
     .workspace-view { display: none; width: 100%; flex-direction: column; align-items: center; }
     .workspace-view.active { display: flex; }
 
-    /* A5 Sheet Dimensions (148mm x 210mm scaled cleanly for screen) */
+    /* Status Banner (e.g. upload warnings or import summary) */
+    .status-banner {
+      display: none; max-width: 920px; width: 100%; margin-bottom: 12px;
+      padding: 9px 14px; border-radius: 10px; font-size: 12.5px;
+      align-items: center; justify-content: space-between; gap: 12px;
+      background: #fff; border: 1px solid var(--border); color: var(--text);
+    }
+    .status-banner.show { display: flex; }
+    .status-banner.warn { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+    .status-banner.err { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+
+    /* A5 Sheet Dimensions (148mm x 210mm) */
     .a5-page {
       width: 148mm;
       height: 210mm;
@@ -168,9 +188,23 @@
 
     /* Spread View */
     .spread-nav {
-      display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+      display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
       background: #fff; padding: 6px 14px; border-radius: 999px;
       border: 1px solid var(--border); font-size: 12.5px; font-weight: 600;
+      flex-wrap: wrap; justify-content: center;
+    }
+    .spread-meta {
+      font-size: 11.5px; font-weight: 500; color: var(--muted);
+      border-left: 1px solid var(--border); padding-left: 10px;
+    }
+    .page-jump-wrap {
+      display: inline-flex; align-items: center; gap: 4px;
+      border-left: 1px solid var(--border); padding-left: 10px;
+      font-size: 11.5px; font-weight: 500; color: var(--muted);
+    }
+    .page-jump-input {
+      width: 52px; padding: 3px 6px; border: 1px solid var(--border);
+      border-radius: 6px; font-family: inherit; font-size: 11.5px; text-align: center;
     }
     .spread-wrapper {
       display: flex; justify-content: center; align-items: flex-start;
@@ -196,12 +230,13 @@
     .page-content-layer {
       position: relative; z-index: 2;
       width: 100%; height: 100%;
-      padding: 8mm 7mm 10mm 7mm;
+      padding: 8mm 7mm 10.5mm 7mm;
       display: flex; flex-direction: column;
     }
     .page-footer-num {
       position: absolute; bottom: 3mm; left: 0; right: 0;
-      text-align: center; font-size: 7pt; color: rgba(0,0,0,0.45); z-index: 3;
+      text-align: center; font-size: 7pt; font-weight: 500;
+      color: rgba(0,0,0,0.48); z-index: 3;
     }
 
     /* 2-Column Chat Layout */
@@ -217,19 +252,20 @@
       grid-template-columns: 1fr;
     }
     .chat-col {
-      display: flex; flex-direction: column; gap: 3px;
-      min-width: 0; overflow: hidden;
+      display: flex; flex-direction: column; gap: 3.5px;
+      min-width: 0; height: 100%; overflow: hidden;
     }
 
     /* Date Pill */
     .date-pill {
       align-self: center;
-      background: #dff2fb;
-      color: #2c4a5c;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      color: #463f3a;
       font-size: 6pt; font-weight: 700;
-      padding: 2px 8px; border-radius: 4px;
-      margin: 3px 0; text-transform: uppercase; letter-spacing: 0.04em;
-      max-width: 100%;
+      padding: 2px 8px; border-radius: 999px;
+      margin: 2px 0; text-transform: uppercase; letter-spacing: 0.05em;
+      max-width: 100%; flex-shrink: 0;
     }
 
     /* Chat Bubble */
@@ -237,6 +273,7 @@
       display: flex; flex-direction: column;
       width: 100%; min-width: 0;
       position: relative;
+      flex-shrink: 0;
       break-inside: avoid;
     }
     .msg-row.align-left { align-items: flex-start; }
@@ -245,30 +282,39 @@
     .bubble {
       max-width: 94%;
       min-width: 0;
-      padding: 3.5px 6px;
-      border-radius: 6px;
-      background: rgba(255,255,255,0.94);
-      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      padding: 4px 6.5px;
+      border-radius: 7px;
+      background: rgba(255,255,255,0.96);
+      border: 1px solid rgba(0,0,0,0.06);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
       font-family: var(--book-font);
       font-size: var(--book-font-size);
       line-height: var(--book-line-height);
-      color: #1a1a1a;
+      color: #1a1817;
       overflow-wrap: anywhere;
       word-break: break-word;
     }
-    .bubble.style-tail.is-left { border-top-left-radius: 1px; }
-    .bubble.style-tail.is-right { border-top-right-radius: 1px; }
+    .bubble.is-right {
+      background: #f8f1fa;
+      background: color-mix(in srgb, var(--sender-color, #6d1b7b) 9%, #ffffff);
+      border-color: rgba(0,0,0,0.07);
+    }
+    .bubble.style-tail.is-left { border-top-left-radius: 1.5px; }
+    .bubble.style-tail.is-right { border-top-right-radius: 1.5px; }
     .bubble.style-minimal {
-      background: rgba(255,255,255,0.85); box-shadow: none;
-      border-left: 2px solid var(--sender-color, #6d1b7b); border-radius: 2px;
+      background: rgba(255,255,255,0.88); box-shadow: none;
+      border: none; border-left: 2.2px solid var(--sender-color, #6d1b7b); border-radius: 2px;
+    }
+    .bubble.style-minimal.is-right {
+      border-left: none; border-right: 2.2px solid var(--sender-color, #6d1b7b);
     }
     .bubble.style-outline {
-      background: rgba(255,255,255,0.92); box-shadow: none;
-      border: 1px solid rgba(0,0,0,0.16); border-radius: 9px;
+      background: rgba(255,255,255,0.94); box-shadow: none;
+      border: 1px solid rgba(0,0,0,0.18); border-radius: 9px;
     }
 
     .msg-sender {
-      font-size: 6.2pt; font-weight: 700; margin-bottom: 1px;
+      font-size: 6.2pt; font-weight: 700; margin-bottom: 1.5px;
       color: var(--sender-color, #00838f);
       overflow-wrap: anywhere;
     }
@@ -277,35 +323,83 @@
       overflow-wrap: anywhere;
     }
     .msg-time {
-      font-size: 5.5pt; color: #7a7a7a;
-      text-align: right; margin-top: 1px;
+      font-size: 5.4pt; color: #78716c;
+      text-align: right; margin-top: 2px;
+    }
+    .msg-reactions {
+      display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2.5px;
+    }
+    .reaction-chip {
+      font-size: 5.5pt; background: rgba(255,255,255,0.92);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 999px; padding: 0.5px 4.5px; color: #444;
     }
 
     /* Inline Photo */
     .msg-photo {
       display: block;
       width: 100%; max-width: 100%;
-      max-height: 44mm;
+      height: 36mm;
       object-fit: cover;
       border-radius: 4px;
-      margin: 2px 0;
+      margin: 2.5px 0;
+      background: #f0ece8;
     }
 
-    /* QR Code Card (Videos & Voice Notes) */
+    /* Shared Reel / Post Compact Card */
+    .share-card {
+      margin-top: 2.5px; padding: 4px 5.5px;
+      background: rgba(255,255,255,0.78);
+      border: 1px solid rgba(0,0,0,0.1);
+      border-left: 2.5px solid var(--sender-color, #6d1b7b);
+      border-radius: 5px;
+      display: flex; align-items: center; gap: 6px;
+      width: 100%; min-width: 0;
+    }
+    .share-card-body { min-width: 0; flex: 1; }
+    .share-card-title {
+      font-size: 6.1pt; font-weight: 700; color: #262220;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .share-card-caption {
+      font-size: 5.8pt; color: #524b46; margin-top: 1.5px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; overflow-wrap: anywhere;
+    }
+    .share-card-url {
+      font-size: 5pt; color: #6d1b7b; margin-top: 1.5px;
+      text-decoration: none; display: block;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* QR Code Card (Videos, Voice Notes & Optional Reels) */
     .qr-card {
       display: flex; align-items: center; gap: 6px;
       margin-top: 3px; padding: 4px;
-      background: #fafafa; border: 1px solid #e5e5e5;
+      background: #ffffff; border: 1px solid rgba(0,0,0,0.12);
       border-radius: 5px; width: 100%; min-width: 0;
     }
     .qr-svg-wrap {
-      width: 15mm; height: 15mm; flex-shrink: 0;
-      background: #fff; padding: 1.5px; border-radius: 3px;
+      width: 14mm; height: 14mm; flex-shrink: 0;
+      background: #fff; padding: 1px; border-radius: 3px;
+    }
+    .qr-svg-wrap.small {
+      width: 12mm; height: 12mm;
     }
     .qr-svg-wrap svg { width: 100%; height: 100%; display: block; }
     .qr-meta { min-width: 0; flex: 1; }
     .qr-label { font-size: 6.2pt; font-weight: 700; color: #222; }
-    .qr-sub { font-size: 5.4pt; color: #666; overflow-wrap: anywhere; }
+    .qr-sub { font-size: 5.4pt; color: #666; overflow-wrap: anywhere; margin-top: 1px; }
+    .qr-test-link {
+      display: inline; margin-left: 4px;
+      font-size: 5.2pt; color: var(--brand); font-weight: 600;
+      text-decoration: underline;
+    }
+    .qr-pending {
+      margin-top: 3px; padding: 4px 6px;
+      background: #fffbeb; border: 1px dashed #d97706; border-radius: 5px;
+      font-size: 5.7pt; color: #92400e;
+    }
 
     /* Edit Mode Controls on Bubble */
     .edit-controls {
@@ -317,6 +411,12 @@
       border: none; background: transparent; color: #fff; font-size: 9px; cursor: pointer; padding: 1px 3px;
     }
 
+    /* Hidden Measurement Sandbox (exact A5 column geometry) */
+    #measure-sandbox {
+      position: fixed; left: -99999px; top: 0;
+      visibility: hidden; pointer-events: none; z-index: -1;
+    }
+
     /* Cover Editor */
     .cover-canvas {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -324,14 +424,14 @@
     }
     .cover-overlay { position: absolute; inset: 0; z-index: 1; }
     .cover-inner { position: relative; z-index: 2; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .cover-title-input {
+    .cover-title-input, .cover-title-print {
       font-family: var(--book-heading-font);
       font-size: 24pt; font-weight: 700; text-align: center;
       background: transparent; border: 1px dashed transparent;
       width: 100%; outline: none; color: inherit;
     }
     .cover-title-input:hover, .cover-title-input:focus { border-color: rgba(109,27,123,0.4); }
-    .cover-sub-input {
+    .cover-sub-input, .cover-sub-print {
       font-size: 11pt; text-align: center;
       background: transparent; border: 1px dashed transparent;
       width: 100%; outline: none; color: inherit; opacity: 0.85;
@@ -381,7 +481,7 @@
       position: fixed; bottom: 18px; right: 18px; z-index: 300;
       background: #1f1d1b; color: #fff; padding: 12px 16px;
       border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
-      width: 300px; display: none;
+      width: 310px; display: none;
     }
     .progress-bar-wrap.show { display: block; }
     .progress-track { height: 6px; background: #3f3b37; border-radius: 999px; overflow: hidden; margin-top: 8px; }
@@ -393,13 +493,18 @@
     @media print {
       @page { size: A5 portrait; margin: 0; }
       body { background: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      .topbar, .subtoolbar, .stage, .popover, .progress-bar-wrap { display: none !important; }
+      .topbar, .subtoolbar, .stage, .popover, .progress-bar-wrap, #measure-sandbox { display: none !important; }
+      .qr-test-link, .edit-controls { display: none !important; }
       #print-container { display: block !important; }
       #print-container .a5-page {
         box-shadow: none !important;
         page-break-after: always;
         break-after: page;
         margin: 0;
+      }
+      #print-container .a5-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
       }
     }
   </style>
@@ -420,7 +525,7 @@
     </div>
 
     <div class="top-actions">
-      <label class="btn" title="Import Instagram .zip, .html, .json, .csv, or WhatsApp .txt">
+      <label class="btn" title="Import Instagram .zip, .html, .json, .csv, or WhatsApp .zip / .txt">
         Import ZIP / Chat
         <input type="file" id="file-import" accept=".zip,.html,.htm,.json,.csv,.txt" hidden />
       </label>
@@ -431,6 +536,7 @@
 
   <!-- Chat Sub-Toolbar -->
   <div class="subtoolbar" id="chat-subtoolbar">
+    <select id="thread-quick-select" class="thread-quick-select" style="display:none;" title="Switch conversation"></select>
     <button class="tool-pill" data-pop="pop-interval">Interval</button>
     <button class="tool-pill" data-pop="pop-bg">Background</button>
     <button class="tool-pill" data-pop="pop-participants">Participants</button>
@@ -450,7 +556,7 @@
       <button class="close-btn" data-close>&times;</button>
     </div>
     <div class="field" id="thread-selector-wrap" style="display:none;">
-      <label>Select Instagram Conversation</label>
+      <label>Select Conversation</label>
       <select id="thread-select"></select>
     </div>
     <div class="row-2">
@@ -481,8 +587,8 @@
         <input type="file" id="custom-bg-input" accept="image/*" />
       </div>
       <div class="field">
-        <label>White Wash Opacity (<span id="wash-val">20</span>%)</label>
-        <input type="range" id="wash-slider" min="0" max="90" value="20" style="width:100%;" />
+        <label>White Wash Opacity (<span id="wash-val">25</span>%)</label>
+        <input type="range" id="wash-slider" min="0" max="90" value="25" style="width:100%;" />
       </div>
     </div>
   </div>
@@ -497,7 +603,7 @@
 
   <div class="popover" id="pop-font">
     <div class="popover-header">
-      <span class="popover-title">Typography, Columns &amp; Bubbles</span>
+      <span class="popover-title">Typography, Columns &amp; Attachments</span>
       <button class="close-btn" data-close>&times;</button>
     </div>
     <div class="row-2">
@@ -515,8 +621,8 @@
         <label>Text Size (Dense = More per page)</label>
         <select id="size-select">
           <option value="6.5pt">Ultra Compact (6.5pt)</option>
-          <option value="7pt" selected>Compact (7pt — Default)</option>
-          <option value="8pt">Standard (8pt)</option>
+          <option value="7.5pt" selected>Compact (7.5pt — Default)</option>
+          <option value="8.5pt">Standard (8.5pt)</option>
           <option value="9.5pt">Large (9.5pt)</option>
         </select>
       </div>
@@ -525,7 +631,7 @@
       <div class="field">
         <label>Columns Per Page</label>
         <select id="col-select">
-          <option value="2" selected>2 Columns (Reduces Pages)</option>
+          <option value="2" selected>2 Columns (Compact Book)</option>
           <option value="1">1 Column (Classic)</option>
         </select>
       </div>
@@ -539,6 +645,15 @@
         </select>
       </div>
     </div>
+    <div class="field">
+      <label>Shared Instagram Reels &amp; Posts</label>
+      <select id="share-mode-select">
+        <option value="compact-qr" selected>Compact Card + Scannable QR Code (Recommended)</option>
+        <option value="compact">Compact Card Only (No QR)</option>
+        <option value="hide">Hide Shared Reels / Posts (Messages Only)</option>
+        <option value="full">Show Full Captions</option>
+      </select>
+    </div>
   </div>
 
   <div class="popover" id="pop-qr">
@@ -549,21 +664,26 @@
     <div class="field">
       <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
         <input type="checkbox" id="auto-upload-r2" checked />
-        Automatically store videos &amp; voice notes in Cloudflare R2 when uploading/processing
+        Automatically upload videos &amp; voice notes to Cloudflare R2 on import
       </label>
     </div>
     <div class="field">
-      <label>Manual External Media Base URL (Fallback if running locally)</label>
+      <label>Manual External Media Base URL (Optional fallback if running locally)</label>
       <input type="url" id="base-media-url" placeholder="https://pub-xxxx.r2.dev/my-book/" />
     </div>
-    <div style="display:flex; gap:8px; align-items:center; justify-content:space-between;">
+    <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
       <span id="qr-media-count" style="font-size:11.5px; color:var(--muted);">0 videos/voice notes detected</span>
-      <button class="btn btn-primary btn-sm" id="btn-upload-all-r2">Store All Videos &amp; Voice Notes Now</button>
+      <button class="btn btn-primary btn-sm" id="btn-upload-all-r2">Upload Videos &amp; Voice Notes Now</button>
     </div>
   </div>
 
   <!-- Main Stage -->
   <main class="stage">
+    <div class="status-banner" id="status-banner">
+      <span id="status-banner-text"></span>
+      <button class="close-btn" id="status-banner-close" style="font-size:15px;">&times;</button>
+    </div>
+
     <!-- COVER WORKSPACE -->
     <section class="workspace-view" id="ws-cover">
       <div class="cover-strip" id="cover-strip"></div>
@@ -617,10 +737,18 @@
         <button class="btn btn-sm" id="btn-prev-spread">&larr; Prev</button>
         <span id="spread-indicator">Pages 1 – 2 of 2</span>
         <button class="btn btn-sm" id="btn-next-spread">Next &rarr;</button>
+        <span class="spread-meta" id="book-stats">0 messages</span>
+        <span class="page-jump-wrap">
+          Page
+          <input type="number" id="page-jump-input" class="page-jump-input" min="1" value="1" />
+        </span>
       </div>
       <div class="spread-wrapper" id="spread-wrapper"></div>
     </section>
   </main>
+
+  <!-- Hidden Offscreen Measurement Sandbox -->
+  <div id="measure-sandbox" aria-hidden="true"></div>
 
   <!-- Progress Bar -->
   <div class="progress-bar-wrap" id="progress-toast">
@@ -633,36 +761,146 @@
 
   <script>
     /* ============================================================
-       1. PURE-JS QR CODE GENERATOR (SVG, Version 2-6 Auto)
+       1. UTILITIES & QR CODE GENERATOR
        ============================================================ */
     const QR = (() => {
-      // Minimal deterministic QR-like Matrix / Reed-Solomon encoder using QRCode.js-compatible lightweight generator
-      // Uses a compact standard QR implementation for alphanumeric/byte strings
+      const cache = new Map();
       function makeQR(text) {
-        const str = text || "https://chatbook.studio";
-        // For crisp scannable QR codes offline & online, use Google/QuickChart-free pure JS bit matrix via qrcode-generator logic
-        const qr = qrcode(0, 'M');
-        qr.addData(str);
-        qr.make();
-        return qr.createSvgTag({ cellSize: 2, margin: 1 });
+        if (!text) return '';
+        if (cache.has(text)) return cache.get(text);
+        try {
+          const qr = qrcode(0, 'M');
+          qr.addData(text);
+          qr.make();
+          const svg = qr.createSvgTag({ cellSize: 2, margin: 1 });
+          cache.set(text, svg);
+          return svg;
+        } catch (e) {
+          return '';
+        }
       }
       return { makeQR };
     })();
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 
-  <script>
+    function normalizeMediaPath(raw) {
+      if (!raw) return '';
+      let clean = String(raw).split('?')[0].split('#')[0].replace(/\\/g, '/').trim();
+      try { clean = decodeURIComponent(clean); } catch (e) {}
+      return clean.replace(/^(\.\/|\/)+/, '');
+    }
+
+    function getBasename(path) {
+      const norm = normalizeMediaPath(path);
+      return norm.split('/').pop() || '';
+    }
+
+    function decodeMetaMojibake(str) {
+      if (!str || typeof str !== 'string') return '';
+      // Meta JSON encodes UTF-8 bytes as Latin-1 code points (e.g. \u00f0\u009f\u0098\u0082)
+      let hasHighLatin1 = false;
+      for (let i = 0; i < str.length; i++) {
+        const code = str.charCodeAt(i);
+        if (code > 255) return str; // Already proper Unicode
+        if (code >= 128) hasHighLatin1 = true;
+      }
+      if (!hasHighLatin1) return str;
+      try {
+        const bytes = new Uint8Array(str.length);
+        for (let i = 0; i < str.length; i++) bytes[i] = str.charCodeAt(i);
+        return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      } catch (e) {
+        return str;
+      }
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function formatLocalDate(d) {
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function formatLocalTime(d) {
+      return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+
+    function parseFlexibleDate(str) {
+      if (!str) return null;
+      const cleaned = str.replace(/\s+/g, ' ').replace(/ at /i, ' ').trim();
+      let d = new Date(cleaned);
+      if (!isNaN(d.getTime())) return d;
+      // Handle "16 Apr 2026, 2:31 pm" or "Apr 16, 2026, 2:31:05 AM"
+      const cleanedNoComma = cleaned.replace(/,/g, '');
+      d = new Date(cleanedNoComma);
+      if (!isNaN(d.getTime())) return d;
+      return null;
+    }
+
+    function normalizeWhatsAppDate(rawDate) {
+      const m = String(rawDate || '').match(/^(\d{1,4})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+      if (!m) return rawDate || '2026-01-01';
+      let a = Number(m[1]), b = Number(m[2]), c = Number(m[3]);
+      if (m[1].length === 4) {
+        return `${a}-${pad2(b)}-${pad2(c)}`;
+      }
+      const year = c < 100 ? 2000 + c : c;
+      // If first number > 12 it is definitely DD/MM; otherwise prefer DD/MM unless second > 12
+      let day, month;
+      if (a > 12) { day = a; month = b; }
+      else if (b > 12) { month = a; day = b; }
+      else { day = a; month = b; }
+      return `${year}-${pad2(month)}-${pad2(day)}`;
+    }
+
+    function cleanInstagramUrl(rawUrl) {
+      if (!rawUrl) return '';
+      try {
+        const u = new URL(rawUrl);
+        if (/instagram\.com$/i.test(u.hostname) || /\.instagram\.com$/i.test(u.hostname)) {
+          // Keep clean canonical path, drop tracking params like ?id=...&igsh=...
+          u.search = '';
+          u.hash = '';
+          return u.toString().replace(/\/$/, '');
+        }
+        return rawUrl;
+      } catch (e) {
+        return rawUrl;
+      }
+    }
+
+    function classifyInstagramUrl(url) {
+      if (!url) return 'link';
+      if (/instagram\.com\/reels?\//i.test(url)) return 'reel';
+      if (/instagram\.com\/p\//i.test(url)) return 'post';
+      if (/instagram\.com\/stories\//i.test(url)) return 'story';
+      if (/instagram\.com\/tv\//i.test(url)) return 'reel';
+      return 'link';
+    }
+
+    function showBanner(msg, type = 'info') {
+      const el = document.getElementById('status-banner');
+      document.getElementById('status-banner-text').textContent = msg;
+      el.className = `status-banner show ${type === 'warn' ? 'warn' : type === 'err' ? 'err' : ''}`;
+    }
+
+    function hideBanner() {
+      document.getElementById('status-banner').classList.remove('show');
+    }
+
     /* ============================================================
        2. APP STATE & PRESETS
        ============================================================ */
     const state = {
       bookId: 'book_' + Math.random().toString(36).slice(2, 10),
       r2Available: false,
-      threads: {},
+      threads: {},         // threadName -> messages[]
       activeThread: 'Sample Chat',
       messages: [],
-      mediaFiles: {}, // filename -> { blob, url, type: 'photo'|'video'|'audio', cloudUrl }
-      participants: {}, // name -> { display, align: 'left'|'right', color }
+      zipMediaIndex: {},   // normalizedPath -> { entry, type, folder, base }
+      zipMediaByBase: {},  // basename -> [normalizedPath, ...]
+      mediaFiles: {},      // key (normalizedPath or basename) -> { blob, url, type, cloudUrl, name }
+      participants: {},    // sender -> { display, align: 'left'|'right', color }
       cover: {
         preset: 0,
         title: 'Our Chat Story',
@@ -678,13 +916,14 @@
         activeTab: 'front'
       },
       design: {
-        bgPreset: 0,
+        bgPreset: 3, // Warm Ivory default for clean book readability
         customBgUrl: '',
-        wash: 20,
+        wash: 25,
         font: "'DM Sans', sans-serif",
-        fontSize: '7pt',
+        fontSize: '7.5pt',
         columns: 2,
         bubbleStyle: 'style-tail',
+        shareMode: 'compact-qr',
         startDate: '',
         endDate: '',
         baseMediaUrl: '',
@@ -710,7 +949,7 @@
       { name: 'Midnight', css: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)' },
       { name: 'Rose Grid', css: 'repeating-linear-gradient(0deg, #fce7f3, #fce7f3 1px, #fff5f8 1px, #fff5f8 16px)' },
       { name: 'Notebook', css: 'repeating-linear-gradient(0deg, #e2e8f0, #e2e8f0 1px, #ffffff 1px, #ffffff 18px)' },
-      { name: 'Dot Paper', css: 'radial-gradient(#cbd5e1 1px, #ffffff 1px); background-size: 12px 12px' },
+      { name: 'Dot Paper', css: 'radial-gradient(#cbd5e1 1px, #ffffff 1px)', size: '12px 12px' },
       { name: 'Gold Chevron', css: 'repeating-linear-gradient(45deg, #fef3c7, #fef3c7 10px, #fffbeb 10px, #fffbeb 20px)' },
       { name: 'Terracotta', css: 'linear-gradient(135deg, #fed7aa 0%, #ffedd5 100%)' }
     ];
@@ -755,233 +994,582 @@
       const sample = [
         { id: 1, date: '2026-04-19', time: '09:12', sender: 'Maya', text: 'Good morning! Are you ready for the road trip today?' },
         { id: 2, date: '2026-04-19', time: '09:13', sender: 'Marcus', text: 'Almost! Just packing the camera and snacks.' },
-        { id: 3, date: '2026-04-19', time: '09:14', sender: 'Maya', text: 'Do not forget the aux cable this time 😂' },
-        { id: 4, date: '2026-04-19', time: '09:15', sender: 'Marcus', text: 'Already in the bag. Listen to this playlist preview:', mediaType: 'audio', mediaName: 'playlist_preview.mp4', cloudUrl: 'https://example.com/media/playlist_preview.mp4' },
-        { id: 5, date: '2026-04-19', time: '09:18', sender: 'Maya', text: 'Okay that track is fire 🔥🔥' },
-        { id: 6, date: '2026-04-19', time: '11:40', sender: 'Marcus', text: 'Quick clip from the viewpoint!', mediaType: 'video', mediaName: 'viewpoint_clip.mp4', cloudUrl: 'https://example.com/media/viewpoint_clip.mp4' },
-        { id: 7, date: '2026-04-19', time: '11:42', sender: 'Maya', text: 'We literally have to print this whole conversation into a book one day.' },
-        { id: 8, date: '2026-04-20', time: '20:05', sender: 'Marcus', text: 'Good news — we just built the exact tool to do it.' },
-        { id: 9, date: '2026-04-20', time: '20:06', sender: 'Maya', text: 'With the 2-column compact layout and QR codes for voice notes?' },
-        { id: 10, date: '2026-04-20', time: '20:07', sender: 'Marcus', text: 'Yep! Drop your Instagram ZIP in the top bar and it stores videos & voice notes automatically on Cloudflare R2.' }
+        { id: 3, date: '2026-04-19', time: '09:14', sender: 'Maya', text: 'Do not forget the aux cable this time 😂', reactions: ['😂 Marcus'] },
+        { id: 4, date: '2026-04-19', time: '09:15', sender: 'Marcus', text: 'Check out this road trip spot we have to stop at!', shareUrl: 'https://www.instagram.com/reel/C8exampleReel', shareType: 'reel', shareCaption: 'Hidden coastal overlook 20 minutes off the highway — sunset view is unreal.' },
+        { id: 5, date: '2026-04-19', time: '09:18', sender: 'Maya', text: 'Okay that view is unreal 🔥🔥' },
+        { id: 6, date: '2026-04-19', time: '11:42', sender: 'Maya', text: 'We literally have to print this whole conversation into a book one day.' },
+        { id: 7, date: '2026-04-20', time: '20:05', sender: 'Marcus', text: 'Good news — drop your Instagram ZIP in the top bar and your chats, photos, videos, and voice notes turn into an A5 book.' },
+        { id: 8, date: '2026-04-20', time: '20:06', sender: 'Maya', text: 'And the QR codes actually open a clean mobile player on Cloudflare R2!' }
       ];
-      // Duplicate a few times to demonstrate dense 2-column pagination
-      const expanded = [];
-      for (let r = 0; r < 4; r++) {
-        sample.forEach((m, idx) => {
-          expanded.push({ ...m, id: r * 100 + idx + 1 });
-        });
-      }
-      state.threads = { 'Sample Chat': expanded };
+      state.threads = { 'Sample Chat': sample };
       state.activeThread = 'Sample Chat';
-      setActiveMessages(expanded);
+      setActiveMessages(sample);
     }
 
-    function setActiveMessages(msgs) {
-      state.messages = msgs;
-      const senders = [...new Set(msgs.map(m => m.sender))];
-      senders.forEach((s, i) => {
-        if (!state.participants[s]) {
-          state.participants[s] = {
-            display: s,
-            align: i % 2 === 0 ? 'left' : 'right',
-            color: PARTICIPANT_COLORS[i % PARTICIPANT_COLORS.length]
-          };
+    function resolveMediaKey(mediaPath, mediaName, threadFolder) {
+      const norm = normalizeMediaPath(mediaPath || '');
+      if (norm && (state.mediaFiles[norm] || state.zipMediaIndex[norm])) return norm;
+      const base = getBasename(mediaName || norm);
+      if (!base) return '';
+      // Prefer a media file inside the same conversation folder
+      const candidates = state.zipMediaByBase[base] || [];
+      if (threadFolder && candidates.length > 1) {
+        const match = candidates.find(p => p.includes(`/${threadFolder}/`) || p.startsWith(`${threadFolder}/`));
+        if (match) return match;
+      }
+      if (candidates.length) return candidates[0];
+      if (state.mediaFiles[base]) return base;
+      return base;
+    }
+
+    async function hydrateActiveThreadMedia(msgs) {
+      const neededKeys = new Set();
+      msgs.forEach(m => {
+        if ((m.mediaType === 'photo' || m.mediaType === 'video' || m.mediaType === 'audio') && !m.inlineDataUrl) {
+          const key = resolveMediaKey(m.mediaPath, m.mediaName, m.threadFolder);
+          if (key) {
+            m.mediaKey = key;
+            if (!state.mediaFiles[key] && state.zipMediaIndex[key]) {
+              neededKeys.add(key);
+            }
+          }
         }
       });
+
+      const list = [...neededKeys];
+      if (!list.length) return;
+
+      for (let i = 0; i < list.length; i++) {
+        const key = list[i];
+        const idx = state.zipMediaIndex[key];
+        if (!idx) continue;
+        if (i % 15 === 0) {
+          showProgress(`Loading chat media (${i + 1}/${list.length})...`, 45 + Math.round(((i + 1) / list.length) * 35));
+        }
+        const blob = await idx.entry.async('blob');
+        state.mediaFiles[key] = {
+          blob,
+          url: URL.createObjectURL(blob),
+          type: idx.type,
+          name: idx.base,
+          cloudUrl: ''
+        };
+      }
+    }
+
+    async function setActiveMessages(msgs, { autoUpload = false } = {}) {
+      state.messages = msgs;
+      state.participants = {};
+      const senders = [...new Set(msgs.map(m => m.sender).filter(Boolean))];
+      senders.forEach((s, i) => {
+        state.participants[s] = {
+          display: s,
+          align: i % 2 === 0 ? 'left' : 'right',
+          color: PARTICIPANT_COLORS[i % PARTICIPANT_COLORS.length]
+        };
+      });
+
+      await hydrateActiveThreadMedia(msgs);
       renderParticipantsUI();
       updateMediaCountUI();
+      state.spreadIndex = 0;
       paginateAndRender();
+
+      if (autoUpload && state.r2Available && state.design.autoUploadR2) {
+        await uploadAllMediaToR2();
+      }
     }
 
     /* ============================================================
-       5. INSTAGRAM ZIP / HTML / JSON / CSV / TXT PARSER
+       5. INSTAGRAM ZIP / HTML / JSON / CSV / WHATSAPP PARSER
        ============================================================ */
-    function fixMetaMojibake(str) {
-      if (!str) return '';
-      try {
-        return decodeURIComponent(escape(str));
-      } catch (e) {
-        return str;
-      }
-    }
-
     function showProgress(label, pct) {
       const toast = document.getElementById('progress-toast');
       document.getElementById('progress-label').textContent = label;
-      document.getElementById('progress-fill').style.width = `${pct}%`;
+      document.getElementById('progress-fill').style.width = `${Math.max(0, Math.min(100, pct))}%`;
       toast.classList.add('show');
     }
     function hideProgress() {
       document.getElementById('progress-toast').classList.remove('show');
     }
 
+    function revokeOldMediaUrls() {
+      Object.values(state.mediaFiles).forEach(entry => {
+        if (entry && entry.url && entry.url.startsWith('blob:')) {
+          try { URL.revokeObjectURL(entry.url); } catch (e) {}
+        }
+      });
+      state.mediaFiles = {};
+      state.zipMediaIndex = {};
+      state.zipMediaByBase = {};
+    }
+
     async function handleFileImport(file) {
       if (!file) return;
+      hideBanner();
       const name = file.name.toLowerCase();
-      showProgress(`Reading ${file.name}...`, 15);
+      showProgress(`Reading ${file.name}...`, 10);
 
       try {
         if (name.endsWith('.zip')) {
           await parseZipArchive(file);
-        } else if (name.endsWith('.json')) {
-          const text = await file.text();
-          const msgs = parseInstagramJSON(JSON.parse(text));
-          state.threads = { [file.name]: msgs };
-          state.activeThread = file.name;
-          setActiveMessages(msgs);
-        } else if (name.endsWith('.html') || name.endsWith('.htm')) {
-          const text = await file.text();
-          const msgs = parseInstagramHTML(text);
-          state.threads = { [file.name]: msgs };
-          state.activeThread = file.name;
-          setActiveMessages(msgs);
-        } else if (name.endsWith('.csv')) {
-          const text = await file.text();
-          const msgs = parseCSV(text);
-          state.threads = { [file.name]: msgs };
-          state.activeThread = file.name;
-          setActiveMessages(msgs);
         } else {
-          const text = await file.text();
-          const msgs = parseWhatsAppTxt(text);
+          revokeOldMediaUrls();
+          let msgs = [];
+          if (name.endsWith('.json')) {
+            const text = await file.text();
+            msgs = parseInstagramJSON(JSON.parse(text));
+          } else if (name.endsWith('.html') || name.endsWith('.htm')) {
+            const text = await file.text();
+            msgs = parseInstagramHTML(text);
+          } else if (name.endsWith('.csv')) {
+            const text = await file.text();
+            msgs = parseCSV(text);
+          } else {
+            const text = await file.text();
+            msgs = parseWhatsAppTxt(text);
+          }
+          if (!msgs.length) {
+            throw new Error('No messages could be parsed from this file. Check that it is an Instagram or WhatsApp export.');
+          }
           state.threads = { [file.name]: msgs };
           state.activeThread = file.name;
-          setActiveMessages(msgs);
-        }
-
-        // Automatically store videos & voice notes in Cloudflare R2 if available and enabled
-        if (state.r2Available && state.design.autoUploadR2) {
-          await uploadAllMediaToR2();
+          populateThreadSelectors([file.name]);
+          await setActiveMessages(msgs, { autoUpload: true });
+          const hasLocalMedia = msgs.some(m => m.mediaType === 'photo' || m.mediaType === 'video' || m.mediaType === 'audio');
+          if (hasLocalMedia) {
+            showBanner('Tip: You imported a standalone chat file without media folders. Import the full .zip archive so photos, videos, and voice notes can load and upload to R2.', 'warn');
+          }
         }
       } catch (err) {
-        alert('Import error: ' + err.message);
+        showBanner('Import error: ' + err.message, 'err');
       } finally {
         hideProgress();
       }
     }
 
-    async function parseZipArchive(file) {
-      const zip = await JSZip.loadAsync(file);
-      const entries = Object.values(zip.files).filter(f => !f.dir);
-      state.mediaFiles = {};
-      const threadBuckets = {};
+    function populateThreadSelectors(threadNames) {
+      const popSelect = document.getElementById('thread-select');
+      const quickSelect = document.getElementById('thread-quick-select');
+      popSelect.innerHTML = '';
+      quickSelect.innerHTML = '';
 
-      // 1. Index media files (photos, videos, audio)
-      let done = 0;
+      threadNames.forEach(t => {
+        const label = `${t} (${state.threads[t].length.toLocaleString()} msgs)`;
+        const opt1 = document.createElement('option');
+        opt1.value = t;
+        opt1.textContent = label;
+        popSelect.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = t;
+        opt2.textContent = label;
+        quickSelect.appendChild(opt2);
+      });
+
+      const showMulti = threadNames.length > 1;
+      document.getElementById('thread-selector-wrap').style.display = showMulti ? 'block' : 'none';
+      quickSelect.style.display = showMulti ? 'inline-block' : 'none';
+      popSelect.value = state.activeThread;
+      quickSelect.value = state.activeThread;
+    }
+
+    async function parseZipArchive(file) {
+      revokeOldMediaUrls();
+      const zip = await JSZip.loadAsync(file);
+      const entries = Object.values(zip.files).filter(f => !f.dir && !f.name.startsWith('__MACOSX/'));
+      const threadBuckets = {};
+      const messageEntries = [];
+
+      // 1. Lazily index media entries (0 RAM until needed) & collect message files
       for (const entry of entries) {
-        const lower = entry.name.toLowerCase();
-        const base = entry.name.split('/').pop();
+        const norm = normalizeMediaPath(entry.name);
+        const lower = norm.toLowerCase();
+        const parts = norm.split('/');
+        const base = parts[parts.length - 1];
+        const folder = parts.length > 1 ? parts[parts.length - 2] : '';
+
         if (/\.(jpg|jpeg|png|webp|gif)$/.test(lower)) {
-          const blob = await entry.async('blob');
-          state.mediaFiles[base] = { blob, url: URL.createObjectURL(blob), type: 'photo', cloudUrl: '' };
-        } else if (/\.(mp4|mov|webm)$/.test(lower)) {
-          const blob = await entry.async('blob');
-          const isAudio = lower.includes('/audio/') || lower.includes('audioclip');
-          state.mediaFiles[base] = { blob, url: URL.createObjectURL(blob), type: isAudio ? 'audio' : 'video', cloudUrl: '' };
-        } else if (/\.(mp3|m4a|ogg|wav|aac|opus)$/.test(lower)) {
-          const blob = await entry.async('blob');
-          state.mediaFiles[base] = { blob, url: URL.createObjectURL(blob), type: 'audio', cloudUrl: '' };
+          state.zipMediaIndex[norm] = { entry, type: 'photo', folder, base };
+          (state.zipMediaByBase[base] = state.zipMediaByBase[base] || []).push(norm);
+        } else if (/\.(mp4|mov|webm|m4v)$/.test(lower)) {
+          const isAudio = lower.includes('/audio/') || lower.includes('audioclip') || /^ptt-/i.test(base);
+          state.zipMediaIndex[norm] = { entry, type: isAudio ? 'audio' : 'video', folder, base };
+          (state.zipMediaByBase[base] = state.zipMediaByBase[base] || []).push(norm);
+        } else if (/\.(mp3|m4a|ogg|oga|wav|aac|opus)$/.test(lower)) {
+          state.zipMediaIndex[norm] = { entry, type: 'audio', folder, base };
+          (state.zipMediaByBase[base] = state.zipMediaByBase[base] || []).push(norm);
+        } else if (/message_\d+\.(json|html|htm)$/.test(lower) || lower.endsWith('.csv') || lower.endsWith('.txt')) {
+          messageEntries.push({ entry, norm, lower, parts, base });
         }
-        done++;
-        if (done % 25 === 0) showProgress(`Indexing archive (${done}/${entries.length})...`, 20 + (done / entries.length) * 35);
       }
+
+      // Sort message files so message_1, message_2, ..., message_10 are processed in numeric order
+      messageEntries.sort((a, b) => {
+        const na = (a.base.match(/message_(\d+)/i) || [])[1];
+        const nb = (b.base.match(/message_(\d+)/i) || [])[1];
+        if (na && nb) return Number(na) - Number(nb);
+        return a.norm.localeCompare(b.norm);
+      });
 
       // 2. Parse message files grouped by conversation folder
-      for (const entry of entries) {
-        const lower = entry.name.toLowerCase();
-        if (!/message_\d+\.(json|html|htm)$/.test(lower) && !lower.endsWith('.csv')) continue;
-        const parts = entry.name.split('/');
-        const folder = parts.length > 1 ? parts[parts.length - 2] : 'Conversation';
-        if (!threadBuckets[folder]) threadBuckets[folder] = [];
+      for (let i = 0; i < messageEntries.length; i++) {
+        const { entry, lower, parts, base } = messageEntries[i];
+        showProgress(`Parsing chat files (${i + 1}/${messageEntries.length})...`, 15 + Math.round(((i + 1) / Math.max(1, messageEntries.length)) * 30));
 
+        const folder = parts.length > 1 ? parts[parts.length - 2] : base.replace(/\.[^.]+$/, '') || 'Conversation';
         const content = await entry.async('string');
         let parsed = [];
-        if (lower.endsWith('.json')) parsed = parseInstagramJSON(JSON.parse(content));
-        else if (lower.endsWith('.html') || lower.endsWith('.htm')) parsed = parseInstagramHTML(content);
-        else if (lower.endsWith('.csv')) parsed = parseCSV(content);
-        threadBuckets[folder].push(...parsed);
+
+        if (lower.endsWith('.json')) {
+          try { parsed = parseInstagramJSON(JSON.parse(content), folder); } catch (e) {}
+        } else if (lower.endsWith('.html') || lower.endsWith('.htm')) {
+          parsed = parseInstagramHTML(content, folder);
+        } else if (lower.endsWith('.csv')) {
+          parsed = parseCSV(content);
+        } else if (lower.endsWith('.txt')) {
+          parsed = parseWhatsAppTxt(content, folder);
+        }
+
+        if (parsed.length) {
+          if (!threadBuckets[folder]) threadBuckets[folder] = [];
+          threadBuckets[folder].push(...parsed);
+        }
       }
 
-      const threadNames = Object.keys(threadBuckets);
+      // Sort threads by message count descending so the main conversation is chosen first
+      const threadNames = Object.keys(threadBuckets).sort(
+        (a, b) => threadBuckets[b].length - threadBuckets[a].length
+      );
+
       if (!threadNames.length) {
-        throw new Error('No Instagram message_1.html / message_1.json / .csv files found inside ZIP.');
+        throw new Error('No Instagram message_1.html / message_1.json, CSV, or WhatsApp .txt chat files found inside ZIP.');
       }
 
       state.threads = {};
       threadNames.forEach(t => {
-        state.threads[t] = threadBuckets[t].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+        const list = threadBuckets[t];
+        // Stable chronological sort
+        list.forEach((m, idx) => { m._seq = idx; });
+        list.sort((a, b) => {
+          const ta = a.ts || 0;
+          const tb = b.ts || 0;
+          if (ta !== tb) return ta - tb;
+          return a._seq - b._seq;
+        });
+        state.threads[t] = list;
       });
-
-      const select = document.getElementById('thread-select');
-      select.innerHTML = threadNames.map(t => `<option value="${t}">${t} (${state.threads[t].length} msgs)</option>`).join('');
-      document.getElementById('thread-selector-wrap').style.display = threadNames.length > 1 ? 'block' : 'none';
 
       state.activeThread = threadNames[0];
-      setActiveMessages(state.threads[threadNames[0]]);
+      populateThreadSelectors(threadNames);
+      await setActiveMessages(state.threads[threadNames[0]], { autoUpload: true });
+
+      if (threadNames.length > 1) {
+        showBanner(
+          `Loaded "${threadNames[0]}" (${state.threads[threadNames[0]].length.toLocaleString()} messages). ${threadNames.length - 1} other conversation(s) found — switch anytime using the dropdown in the toolbar.`,
+          'info'
+        );
+      }
     }
 
-    function parseInstagramJSON(data) {
-      const raw = data.messages || [];
-      return raw.map((m, i) => {
-        const d = new Date(m.timestamp_ms || Date.now());
-        const item = {
-          id: i + 1,
-          ts: m.timestamp_ms || i,
-          date: d.toISOString().slice(0, 10),
-          time: d.toTimeString().slice(0, 5),
-          sender: fixMetaMojibake(m.sender_name || 'Unknown'),
-          text: fixMetaMojibake(m.content || '')
-        };
-        if (m.photos && m.photos[0]) {
-          const fname = m.photos[0].uri.split('/').pop();
-          item.mediaType = 'photo'; item.mediaName = fname;
-        } else if (m.videos && m.videos[0]) {
-          const fname = m.videos[0].uri.split('/').pop();
-          item.mediaType = 'video'; item.mediaName = fname;
-        } else if (m.audio_files && m.audio_files[0]) {
-          const fname = m.audio_files[0].uri.split('/').pop();
-          item.mediaType = 'audio'; item.mediaName = fname;
+    function cleanAttachmentBlockText(rawLines, sender = '') {
+      // Remove boilerplate Instagram attachment lines and raw numeric IDs
+      const filtered = [];
+      let detectedUrl = '';
+      let isAttachmentBoilerplate = false;
+      const escapedSender = sender ? sender.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
+      const prefixRe = escapedSender
+        ? new RegExp(`^(?:you|${escapedSender})\\s+sent an attachment\\.?\\s*`, 'i')
+        : /^you\s+sent an attachment\.?\s*/i;
+
+      for (const raw of rawLines) {
+        let line = raw.trim();
+        if (!line) continue;
+
+        // Strip "Id: 1234567890_123456789" metadata lines
+        if (/^id:\s*\d[\d_]+$/i.test(line)) continue;
+
+        // Check for standalone "sent an attachment" boilerplate
+        if (/^(?:you|.+?)\s+sent an attachment\.?$/i.test(line) || /^sent an attachment\.?$/i.test(line)) {
+          isAttachmentBoilerplate = true;
+          continue;
         }
-        return item;
-      }).reverse();
+
+        // Strip glued "You sent an attachment" / "<sender> sent an attachment" prefix
+        if (prefixRe.test(line)) {
+          isAttachmentBoilerplate = true;
+          line = line.replace(prefixRe, '').trim();
+          if (!line) continue;
+        }
+
+        // Extract Instagram URLs embedded in text
+        const urlMatch = line.match(/https?:\/\/(?:www\.)?instagram\.com\/[^\s]+/i);
+        if (urlMatch) {
+          if (!detectedUrl) detectedUrl = cleanInstagramUrl(urlMatch[0]);
+          const remainder = line
+            .replace(urlMatch[0], '')
+            .replace(/\bid:\s*\d[\d_]+/gi, '')
+            .trim();
+          if (remainder) filtered.push(remainder);
+          continue;
+        }
+
+        // Strip trailing "Id: 123..." glued onto a line
+        const cleanedLine = line.replace(/\s*Id:\s*\d[\d_]+$/i, '').trim();
+        if (cleanedLine) filtered.push(cleanedLine);
+      }
+
+      return { lines: filtered, detectedUrl, isAttachmentBoilerplate };
     }
 
-    function parseInstagramHTML(html) {
+    function parseInstagramJSON(data, threadFolder = '') {
+      const raw = data.messages || [];
+      const out = [];
+      // Instagram JSON stores newest-first; reverse to chronological
+      const ordered = [...raw].reverse();
+
+      ordered.forEach((m, i) => {
+        const ts = typeof m.timestamp_ms === 'number' ? m.timestamp_ms : i;
+        const d = new Date(ts);
+        const validDate = !isNaN(d.getTime()) && ts > 1000000000;
+        const sender = decodeMetaMojibake(m.sender_name || 'Unknown');
+        let text = decodeMetaMojibake(m.content || '').trim();
+
+        const baseItem = {
+          id: `${threadFolder}_${ts}_${i}`,
+          ts,
+          threadFolder,
+          date: validDate ? formatLocalDate(d) : '2026-01-01',
+          time: validDate ? formatLocalTime(d) : '',
+          sender,
+          text: ''
+        };
+
+        if (Array.isArray(m.reactions) && m.reactions.length) {
+          baseItem.reactions = m.reactions.map(r =>
+            `${decodeMetaMojibake(r.reaction || '')} ${decodeMetaMojibake(r.actor || '')}`.trim()
+          ).filter(Boolean);
+        }
+
+        // Shared Reel / Post / Link
+        if (m.share && (m.share.link || m.share.share_text)) {
+          const cleanUrl = cleanInstagramUrl(m.share.link || '');
+          baseItem.shareUrl = cleanUrl;
+          baseItem.shareType = classifyInstagramUrl(cleanUrl);
+          baseItem.shareCaption = decodeMetaMojibake(m.share.share_text || '').trim();
+          // Don't repeat "X sent an attachment." boilerplate
+          if (/sent an attachment\.?$/i.test(text)) text = '';
+        }
+
+        // Clean any inline raw URL / Id junk if text still looks like an attachment dump
+        if (text && !baseItem.shareUrl && /instagram\.com\/(reels?|p|stories|tv)\//i.test(text)) {
+          const parsedText = cleanAttachmentBlockText(text.split(/\r?\n/));
+          if (parsedText.detectedUrl) {
+            baseItem.shareUrl = parsedText.detectedUrl;
+            baseItem.shareType = classifyInstagramUrl(parsedText.detectedUrl);
+            baseItem.shareCaption = parsedText.lines.join('\n').trim();
+            text = '';
+          }
+        }
+
+        baseItem.text = text;
+
+        // Collect all media attachments (photos, videos, audio_files)
+        const attachments = [];
+        (m.photos || []).forEach(p => p.uri && attachments.push({ type: 'photo', uri: p.uri }));
+        (m.videos || []).forEach(v => v.uri && attachments.push({ type: 'video', uri: v.uri }));
+        (m.audio_files || []).forEach(a => a.uri && attachments.push({ type: 'audio', uri: a.uri }));
+
+        if (attachments.length) {
+          attachments.forEach((att, idx) => {
+            const norm = normalizeMediaPath(att.uri);
+            out.push({
+              ...baseItem,
+              id: `${baseItem.id}_m${idx}`,
+              text: idx === 0 ? baseItem.text : '',
+              reactions: idx === 0 ? baseItem.reactions : undefined,
+              mediaType: att.type,
+              mediaPath: norm,
+              mediaName: getBasename(norm)
+            });
+          });
+        } else if (baseItem.text || baseItem.shareUrl || baseItem.shareCaption) {
+          out.push(baseItem);
+        }
+      });
+
+      return out;
+    }
+
+    function extractStructuredTextLines(bodyEl) {
+      const lines = [];
+      const reactions = [];
+
+      function walk(node) {
+        if (!node) return;
+        if (node.nodeType === 3) {
+          const t = node.textContent.trim();
+          if (t) lines.push(t);
+          return;
+        }
+        if (node.nodeType !== 1) return;
+        const tag = node.tagName.toLowerCase();
+        if (tag === 'video' || tag === 'audio' || tag === 'img' || tag === 'script' || tag === 'style') return;
+
+        // Instagram HTML puts reactions in <ul class="_a6-q"><li>❤️Sender</li></ul>
+        if (tag === 'ul' || node.classList.contains('_a6-q')) {
+          node.querySelectorAll('li').forEach(li => {
+            const r = li.textContent.trim();
+            if (r) reactions.push(r);
+          });
+          return;
+        }
+
+        if (tag === 'a') {
+          const href = node.getAttribute('href') || '';
+          const txt = node.textContent.trim();
+          if (/^https?:\/\//i.test(href)) {
+            lines.push(href);
+          } else if (txt) {
+            lines.push(txt);
+          }
+          return;
+        }
+
+        if (tag === 'br') {
+          lines.push('\n');
+          return;
+        }
+
+        // Leaf block with no nested block or link children
+        const hasBlockChild = [...node.children].some(ch =>
+          ['div', 'p', 'ul', 'ol', 'li', 'section', 'article', 'table', 'video', 'audio', 'img', 'a'].includes(ch.tagName.toLowerCase())
+        );
+        if (!hasBlockChild) {
+          const t = node.textContent.trim();
+          if (t) lines.push(t);
+          return;
+        }
+
+        [...node.childNodes].forEach(walk);
+      }
+
+      walk(bodyEl);
+      return { lines, reactions };
+    }
+
+    function parseInstagramHTML(html, threadFolder = '') {
       const doc = new DOMParser().parseFromString(html, 'text/html');
-      const blocks = doc.querySelectorAll('.pam, [role="main"] > div > div');
+
+      // Find message blocks cleanly: keep cards with a sender, excluding outer wrappers
+      let blocks = [...doc.querySelectorAll('.pam, ._a6-g')].filter(b =>
+        b.querySelector('h2, ._a6-h, ._2pio')
+      );
+      if (blocks.length) {
+        blocks = blocks.filter(b => !blocks.some(other => other !== b && b.contains(other)));
+      } else {
+        blocks = [...doc.querySelectorAll('[role="main"] > div > div, main > div > div, section')].filter(b =>
+          b.querySelector('h2, ._a6-h, ._2pio')
+        );
+      }
+
       const msgs = [];
       blocks.forEach((b, idx) => {
-        const senderEl = b.querySelector('h2, ._a6-h');
-        const bodyEl = b.querySelector('._a6-p, ._2let');
-        const timeEl = b.querySelector('._a6-o, ._3-94');
+        const senderEl = b.querySelector('h2, ._a6-h, ._2pio');
+        const timeEl = b.querySelector('._a6-o, ._3-94, footer');
+        let bodyEl = b.querySelector('._a6-p, ._2let');
+        if (!bodyEl && senderEl) {
+          // Fallback for newer Meta HTML where body is the sibling div between sender and footer
+          bodyEl = [...b.children].find(ch => ch !== senderEl && ch !== timeEl && !ch.contains(senderEl));
+        }
         if (!senderEl || !bodyEl) return;
 
-        const d = new Date(timeEl ? timeEl.textContent.trim() : Date.now());
-        const validDate = !isNaN(d.getTime());
+        const sender = senderEl.textContent.trim();
+        const timeRaw = timeEl ? timeEl.textContent.trim() : '';
+        const d = parseFlexibleDate(timeRaw);
+        const validDate = Boolean(d);
+
+        // Preserve relative order within file even if timestamp fails to parse
         const item = {
-          id: idx + 1,
-          ts: validDate ? d.getTime() : idx,
-          date: validDate ? d.toISOString().slice(0, 10) : '2026-01-01',
-          time: validDate ? d.toTimeString().slice(0, 5) : '',
-          sender: senderEl.textContent.trim(),
-          text: bodyEl.textContent.trim()
+          id: `${threadFolder}_h_${idx}`,
+          ts: validDate ? d.getTime() : 0,
+          threadFolder,
+          date: validDate ? formatLocalDate(d) : '',
+          time: validDate ? formatLocalTime(d) : '',
+          sender,
+          text: ''
         };
 
-        const img = b.querySelector('img');
-        const vid = b.querySelector('video');
-        const aud = b.querySelector('audio');
-        if (img && img.getAttribute('src')) {
-          item.mediaType = 'photo';
-          item.mediaName = img.getAttribute('src').split('/').pop();
-        } else if (vid && vid.getAttribute('src')) {
-          item.mediaType = 'video';
-          item.mediaName = vid.getAttribute('src').split('/').pop();
-        } else if (aud && aud.getAttribute('src')) {
+        // 1. Detect local media attachments: check video & audio BEFORE img (so posters don't mask videos!)
+        const vid = bodyEl.querySelector('video');
+        const aud = bodyEl.querySelector('audio');
+        const img = bodyEl.querySelector('img');
+        const mediaAnchor = [...bodyEl.querySelectorAll('a[href]')].find(a =>
+          /\.(mp4|mov|webm|m4v|mp3|m4a|ogg|oga|wav|aac|opus)(\?.*)?$/i.test(a.getAttribute('href') || '') &&
+          !/^https?:\/\//i.test(a.getAttribute('href') || '')
+        );
+
+        const vidSrc = vid && (vid.getAttribute('src') || (vid.querySelector('source') && vid.querySelector('source').getAttribute('src')));
+        const audSrc = aud && (aud.getAttribute('src') || (aud.querySelector('source') && aud.querySelector('source').getAttribute('src')));
+        const imgSrc = img && img.getAttribute('src');
+
+        if (audSrc) {
+          const norm = normalizeMediaPath(audSrc);
           item.mediaType = 'audio';
-          item.mediaName = aud.getAttribute('src').split('/').pop();
+          item.mediaPath = norm;
+          item.mediaName = getBasename(norm);
+        } else if (vidSrc) {
+          const norm = normalizeMediaPath(vidSrc);
+          const isAudio = norm.toLowerCase().includes('/audio/') || /audioclip/i.test(norm);
+          item.mediaType = isAudio ? 'audio' : 'video';
+          item.mediaPath = norm;
+          item.mediaName = getBasename(norm);
+        } else if (mediaAnchor) {
+          const norm = normalizeMediaPath(mediaAnchor.getAttribute('href'));
+          const isAudio = /\.(mp3|m4a|ogg|oga|wav|aac|opus)$/i.test(norm) || norm.toLowerCase().includes('/audio/') || /audioclip/i.test(norm);
+          item.mediaType = isAudio ? 'audio' : 'video';
+          item.mediaPath = norm;
+          item.mediaName = getBasename(norm);
+        } else if (imgSrc && !imgSrc.startsWith('data:')) {
+          const norm = normalizeMediaPath(imgSrc);
+          item.mediaType = 'photo';
+          item.mediaPath = norm;
+          item.mediaName = getBasename(norm);
         }
-        msgs.push(item);
+
+        // 2. Extract structured text & links cleanly (fixes glued-together Reel dumps!)
+        const { lines, reactions } = extractStructuredTextLines(bodyEl);
+        if (reactions.length) item.reactions = reactions;
+
+        const shareAnchor = [...bodyEl.querySelectorAll('a[href]')].find(a =>
+          /^https?:\/\/(?:www\.)?instagram\.com\//i.test(a.getAttribute('href') || '')
+        );
+
+        const cleaned = cleanAttachmentBlockText(lines, sender);
+        const shareUrl = cleanInstagramUrl(
+          (shareAnchor && shareAnchor.getAttribute('href')) || cleaned.detectedUrl
+        );
+
+        if (shareUrl) {
+          item.shareUrl = shareUrl;
+          item.shareType = classifyInstagramUrl(shareUrl);
+          item.shareCaption = cleaned.lines.join('\n').trim();
+          item.text = '';
+        } else if (cleaned.isAttachmentBoilerplate && !cleaned.lines.length && !item.mediaType) {
+          // Pure "sent an attachment" stub (e.g. expired story or unavailable reel)
+          item.shareType = 'attachment';
+          item.shareCaption = 'Shared attachment (unavailable in export)';
+          item.text = '';
+        } else {
+          item.text = cleaned.lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+        }
+
+        if (item.text || item.mediaType || item.shareUrl || item.shareCaption || (item.reactions && item.reactions.length)) {
+          msgs.push(item);
+        }
       });
+
+      // Instagram HTML is newest-first; reverse to chronological
       return msgs.reverse();
     }
 
@@ -991,25 +1579,55 @@
       for (let i = 1; i < lines.length; i++) {
         const cols = lines[i].split(',');
         if (cols.length < 3) continue;
+        const dateCol = (cols[0] || '').replace(/^"|"$/g, '').trim();
+        const d = parseFlexibleDate(dateCol);
         msgs.push({
-          id: i, ts: i,
-          date: (cols[0] || '').slice(0, 10) || '2026-01-01',
-          time: (cols[0] || '').slice(11, 16),
-          sender: (cols[1] || 'User').replace(/^"|"$/g, ''),
-          text: cols.slice(2).join(',').replace(/^"|"$/g, '')
+          id: i,
+          ts: d ? d.getTime() : i,
+          date: d ? formatLocalDate(d) : (dateCol.slice(0, 10) || '2026-01-01'),
+          time: d ? formatLocalTime(d) : dateCol.slice(11, 16),
+          sender: (cols[1] || 'User').replace(/^"|"$/g, '').trim(),
+          text: cols.slice(2).join(',').replace(/^"|"$/g, '').trim()
         });
       }
       return msgs;
     }
 
-    function parseWhatsAppTxt(text) {
+    function parseWhatsAppTxt(text, threadFolder = '') {
       const lines = text.split(/\r?\n/);
-      const regex = /^\[?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}),?\s+(\d{1,2}:\d{2}(?::\d{2})?(?:\s?[APap][Mm])?)\]?\s*[-–]?\s*([^:]+):\s*(.*)$/;
+      const regex = /^[\u200e\u200f]*\[?(\d{1,4}[\/.-]\d{1,2}[\/.-]\d{2,4}),?\s+(\d{1,2}:\d{2}(?::\d{2})?(?:\s?[APap][Mm])?)\]?\s*[-–]?\s*([^:]+):\s*(.*)$/;
       const msgs = [];
       lines.forEach((line, i) => {
         const m = line.match(regex);
         if (m) {
-          msgs.push({ id: i + 1, ts: i, date: m[1], time: m[2], sender: m[3].trim(), text: m[4] });
+          const isoDate = normalizeWhatsAppDate(m[1]);
+          const d = parseFlexibleDate(`${isoDate} ${m[2]}`);
+          let body = m[4].replace(/[\u200e\u200f]/g, '').trim();
+          const item = {
+            id: `${threadFolder}_wa_${i + 1}`,
+            ts: d ? d.getTime() : i,
+            threadFolder,
+            date: isoDate,
+            time: m[2].trim(),
+            sender: m[3].replace(/[\u200e\u200f]/g, '').trim(),
+            text: body
+          };
+
+          // Detect WhatsApp attached media filenames inside ZIP
+          const attMatch = body.match(/(?:<attached:\s*([^>]+)>|([^\s]+\.(?:jpg|jpeg|png|webp|gif|mp4|mov|webm|opus|ogg|m4a|mp3|aac|wav))\s*\(file attached\))/i);
+          if (attMatch) {
+            const fname = (attMatch[1] || attMatch[2] || '').trim();
+            if (fname) {
+              const lower = fname.toLowerCase();
+              item.mediaName = fname;
+              item.mediaPath = fname;
+              if (/\.(jpg|jpeg|png|webp|gif)$/.test(lower)) item.mediaType = 'photo';
+              else if (/\.(mp4|mov|webm)$/.test(lower)) item.mediaType = 'video';
+              else item.mediaType = 'audio';
+              item.text = body.replace(attMatch[0], '').trim();
+            }
+          }
+          msgs.push(item);
         } else if (msgs.length) {
           msgs[msgs.length - 1].text += '\n' + line;
         }
@@ -1020,100 +1638,396 @@
     /* ============================================================
        6. AUTOMATIC CLOUDFLARE R2 UPLOAD FOR VIDEOS & VOICE NOTES
        ============================================================ */
-    async function uploadAllMediaToR2() {
-      const activeMediaNames = new Set(
-        state.messages
-          .filter(m => (m.mediaType === 'video' || m.mediaType === 'audio') && m.mediaName)
-          .map(m => m.mediaName)
-      );
+    function getMediaEntry(m) {
+      if (m.mediaKey && state.mediaFiles[m.mediaKey]) return state.mediaFiles[m.mediaKey];
+      if (m.mediaPath && state.mediaFiles[m.mediaPath]) return state.mediaFiles[m.mediaPath];
+      if (m.mediaName && state.mediaFiles[m.mediaName]) return state.mediaFiles[m.mediaName];
+      return null;
+    }
 
-      const toUpload = [...activeMediaNames].filter(name => state.mediaFiles[name] && !state.mediaFiles[name].cloudUrl);
-      if (!toUpload.length) return;
+    async function uploadAllMediaToR2() {
+      const toUploadKeys = [];
+      const seen = new Set();
+
+      state.messages.forEach(m => {
+        if (m.mediaType !== 'video' && m.mediaType !== 'audio') return;
+        const key = m.mediaKey || m.mediaPath || m.mediaName;
+        if (!key || seen.has(key)) return;
+        const entry = state.mediaFiles[key];
+        if (entry && entry.blob && !entry.cloudUrl) {
+          seen.add(key);
+          toUploadKeys.push(key);
+        }
+      });
+
+      if (!toUploadKeys.length) return { uploaded: 0, failed: 0 };
 
       const pill = document.getElementById('cloud-status');
-      pill.textContent = `Uploading 0/${toUpload.length}...`;
+      pill.textContent = `Uploading 0/${toUploadKeys.length}...`;
       pill.className = 'cloud-pill uploading';
 
-      for (let i = 0; i < toUpload.length; i++) {
-        const name = toUpload[i];
-        const entry = state.mediaFiles[name];
-        showProgress(`Storing video/voice note ${i + 1} of ${toUpload.length} in R2...`, Math.round(((i + 1) / toUpload.length) * 100));
-        pill.textContent = `Uploading ${i + 1}/${toUpload.length}...`;
+      let uploaded = 0;
+      let failed = 0;
+      let lastError = '';
 
-        const fd = new FormData();
-        fd.append('file', entry.blob, name);
-        fd.append('bookId', state.bookId);
+      for (let i = 0; i < toUploadKeys.length; i++) {
+        const key = toUploadKeys[i];
+        const entry = state.mediaFiles[key];
+        const fname = entry.name || getBasename(key) || `media_${i + 1}.mp4`;
 
-        const res = await fetch('/api/upload', { method: 'POST', body: fd });
-        if (res.ok) {
-          const data = await res.json();
-          entry.cloudUrl = data.url;
+        showProgress(
+          `Uploading ${entry.type === 'audio' ? 'voice note' : 'video'} ${i + 1} of ${toUploadKeys.length} to R2...`,
+          Math.round(((i + 1) / toUploadKeys.length) * 100)
+        );
+        pill.textContent = `Uploading ${i + 1}/${toUploadKeys.length}...`;
+
+        try {
+          const fd = new FormData();
+          fd.append('file', entry.blob, fname);
+          fd.append('bookId', state.bookId);
+          fd.append('mediaType', entry.type);
+
+          const res = await fetch('/api/upload', { method: 'POST', body: fd });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.url) {
+            entry.cloudUrl = data.url;
+            uploaded++;
+          } else {
+            failed++;
+            lastError = data.error || `HTTP ${res.status}`;
+          }
+        } catch (err) {
+          failed++;
+          lastError = err.message || 'Network error';
         }
       }
 
-      pill.textContent = 'Cloudflare R2 Ready';
-      pill.className = 'cloud-pill ready';
       hideProgress();
+
+      if (failed > 0) {
+        pill.textContent = `R2 Upload: ${failed} failed`;
+        pill.className = 'cloud-pill error';
+        showBanner(
+          `${failed} of ${toUploadKeys.length} video/voice note upload(s) failed (${lastError}). Click "Upload Videos & Voice Notes Now" in QR Codes & Cloud to retry.`,
+          'err'
+        );
+      } else {
+        pill.textContent = 'Cloudflare R2 Ready';
+        pill.className = 'cloud-pill ready';
+        if (uploaded > 0) {
+          showBanner(`Uploaded ${uploaded} video/voice note file(s) to Cloudflare R2. QR codes are live and scannable.`, 'info');
+        }
+      }
+
+      updateMediaCountUI();
       paginateAndRender();
+      return { uploaded, failed, lastError };
     }
 
     function getQrUrlForMessage(m) {
       if (m.cloudUrl) return m.cloudUrl;
-      if (m.mediaName && state.mediaFiles[m.mediaName] && state.mediaFiles[m.mediaName].cloudUrl) {
-        return state.mediaFiles[m.mediaName].cloudUrl;
-      }
+      const entry = getMediaEntry(m);
+      if (entry && entry.cloudUrl) return entry.cloudUrl;
       if (state.design.baseMediaUrl && m.mediaName) {
         return state.design.baseMediaUrl.replace(/\/+$/, '') + '/' + encodeURIComponent(m.mediaName);
       }
-      return `https://chatbook.studio/media/${encodeURIComponent(m.mediaName || 'clip.mp4')}`;
+      // Never fabricate a dead chatbook.studio domain URL!
+      return '';
     }
 
     /* ============================================================
-       7. PAGINATION & RENDERING (COMPACT 2-COLUMN A5)
+       7. DOM-MEASURED A5 PAGINATION & RENDERING (ZERO CLIPPING)
        ============================================================ */
     function getFilteredMessages() {
+      const shareMode = state.design.shareMode;
       return state.messages.filter(m => {
         if (m.hidden) return false;
-        if (state.design.startDate && m.date < state.design.startDate) return false;
-        if (state.design.endDate && m.date > state.design.endDate) return false;
+        if (shareMode === 'hide' && (m.shareUrl || m.shareType) && !m.text && !m.mediaType) {
+          return false;
+        }
+        if (state.design.startDate && m.date && m.date < state.design.startDate) return false;
+        if (state.design.endDate && m.date && m.date > state.design.endDate) return false;
         return true;
       });
     }
 
-    function estimateMsgWeight(m) {
-      let w = 18; // base bubble
-      const charsPerLine = state.design.columns === 2 ? 32 : 68;
-      w += Math.ceil((m.text || '').length / charsPerLine) * 10;
-      if (m.mediaType === 'photo') w += 145;
-      if (m.mediaType === 'video' || m.mediaType === 'audio') w += 65;
-      return w;
+    function createDatePillEl(label) {
+      const pill = document.createElement('div');
+      pill.className = 'date-pill';
+      pill.textContent = label;
+      return pill;
+    }
+
+    function createMessageRowEl(m, { interactive = true } = {}) {
+      const p = state.participants[m.sender] || { display: m.sender, align: 'left', color: '#00838f' };
+
+      const row = document.createElement('div');
+      row.className = `msg-row align-${p.align}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = `bubble ${state.design.bubbleStyle} is-${p.align}`;
+      bubble.style.setProperty('--sender-color', p.color);
+
+      const senderEl = document.createElement('div');
+      senderEl.className = 'msg-sender';
+      senderEl.textContent = p.display;
+      bubble.appendChild(senderEl);
+
+      // Inline Photo
+      if (m.mediaType === 'photo') {
+        const entry = getMediaEntry(m);
+        const src = m.inlineDataUrl || (entry && entry.url);
+        if (src) {
+          const img = document.createElement('img');
+          img.className = 'msg-photo';
+          img.src = src;
+          img.alt = 'Shared photo';
+          bubble.appendChild(img);
+        }
+      }
+
+      // Message text
+      if (m.text) {
+        const body = document.createElement('div');
+        body.className = 'msg-body';
+        body.textContent = m.text;
+        bubble.appendChild(body);
+      }
+
+      // Shared Instagram Reel / Post / Link Card
+      if (m.shareUrl || m.shareType) {
+        const shareMode = state.design.shareMode;
+        if (shareMode === 'full') {
+          const fullBody = document.createElement('div');
+          fullBody.className = 'msg-body';
+          fullBody.textContent = [m.shareCaption, m.shareUrl].filter(Boolean).join('\n');
+          bubble.appendChild(fullBody);
+        } else if (shareMode !== 'hide') {
+          const card = document.createElement('div');
+          card.className = 'share-card';
+
+          if (shareMode === 'compact-qr' && m.shareUrl) {
+            const qrWrap = document.createElement('div');
+            qrWrap.className = 'qr-svg-wrap small';
+            qrWrap.innerHTML = QR.makeQR(m.shareUrl);
+            card.appendChild(qrWrap);
+          }
+
+          const meta = document.createElement('div');
+          meta.className = 'share-card-body';
+
+          const title = document.createElement('div');
+          title.className = 'share-card-title';
+          const labelMap = {
+            reel: '🎬 Shared Reel',
+            post: '📷 Shared Post',
+            story: '✨ Shared Story',
+            attachment: '📎 Shared Attachment',
+            link: '🔗 Shared Link'
+          };
+          title.textContent = labelMap[m.shareType] || '🔗 Shared Attachment';
+          if (m.shareUrl && interactive) {
+            const link = document.createElement('a');
+            link.className = 'qr-test-link';
+            link.href = m.shareUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = 'Open ↗';
+            title.appendChild(link);
+          }
+          meta.appendChild(title);
+
+          if (m.shareCaption) {
+            const cap = document.createElement('div');
+            cap.className = 'share-card-caption';
+            cap.textContent = m.shareCaption;
+            meta.appendChild(cap);
+          }
+
+          card.appendChild(meta);
+          bubble.appendChild(card);
+        }
+      }
+
+      // Video / Voice Note QR Card
+      if (m.mediaType === 'video' || m.mediaType === 'audio') {
+        const qrUrl = getQrUrlForMessage(m);
+        if (qrUrl) {
+          const qrCard = document.createElement('div');
+          qrCard.className = 'qr-card';
+
+          const qrWrap = document.createElement('div');
+          qrWrap.className = 'qr-svg-wrap';
+          qrWrap.innerHTML = QR.makeQR(qrUrl);
+          qrCard.appendChild(qrWrap);
+
+          const qrMeta = document.createElement('div');
+          qrMeta.className = 'qr-meta';
+
+          const qrLabel = document.createElement('div');
+          qrLabel.className = 'qr-label';
+          qrLabel.textContent = m.mediaType === 'audio' ? '🎤 Voice Note' : '🎬 Video Clip';
+          qrMeta.appendChild(qrLabel);
+
+          const qrSub = document.createElement('div');
+          qrSub.className = 'qr-sub';
+          qrSub.textContent = 'Scan QR to play';
+          if (interactive) {
+            const testLink = document.createElement('a');
+            testLink.className = 'qr-test-link';
+            testLink.href = qrUrl;
+            testLink.target = '_blank';
+            testLink.rel = 'noopener noreferrer';
+            testLink.textContent = 'Test ↗';
+            qrSub.appendChild(testLink);
+          }
+          qrMeta.appendChild(qrSub);
+
+          qrCard.appendChild(qrMeta);
+          bubble.appendChild(qrCard);
+        } else {
+          const pending = document.createElement('div');
+          pending.className = 'qr-pending';
+          const hasLocalBlob = Boolean(getMediaEntry(m));
+          pending.textContent = hasLocalBlob
+            ? `${m.mediaType === 'audio' ? '🎤 Voice Note' : '🎬 Video Clip'} — ${state.r2Available ? 'Upload to R2 to activate QR' : 'Deploy with R2 or set Base URL for QR'}`
+            : `${m.mediaType === 'audio' ? '🎤 Voice Note' : '🎬 Video Clip'} (${m.mediaName || 'missing file'} — import full .zip to enable QR)`;
+          bubble.appendChild(pending);
+        }
+      }
+
+      // Reactions
+      if (Array.isArray(m.reactions) && m.reactions.length) {
+        const reactWrap = document.createElement('div');
+        reactWrap.className = 'msg-reactions';
+        m.reactions.forEach(r => {
+          const chip = document.createElement('span');
+          chip.className = 'reaction-chip';
+          chip.textContent = r;
+          reactWrap.appendChild(chip);
+        });
+        bubble.appendChild(reactWrap);
+      }
+
+      // Time
+      if (m.time) {
+        const t = document.createElement('div');
+        t.className = 'msg-time';
+        t.textContent = m.time;
+        bubble.appendChild(t);
+      }
+
+      if (interactive) {
+        const controls = document.createElement('div');
+        controls.className = 'edit-controls';
+
+        const editBtn = document.createElement('button');
+        editBtn.title = 'Edit';
+        editBtn.textContent = '✎';
+        editBtn.onclick = () => {
+          const next = prompt('Edit message text:', m.text || '');
+          if (next !== null) { m.text = next; paginateAndRender(); }
+        };
+
+        const hideBtn = document.createElement('button');
+        hideBtn.title = 'Hide';
+        hideBtn.textContent = '✕';
+        hideBtn.onclick = () => { m.hidden = true; paginateAndRender(); };
+
+        controls.appendChild(editBtn);
+        controls.appendChild(hideBtn);
+        row.appendChild(controls);
+      }
+
+      row.appendChild(bubble);
+      return row;
     }
 
     function paginateAndRender() {
       const msgs = getFilteredMessages();
-      const colBudget = 680; // tuned for A5 210mm height at 7pt
       const colsPerPage = Number(state.design.columns);
 
+      // Build off-screen A5 page with exact live layout geometry to measure true heights
+      const sandbox = document.getElementById('measure-sandbox');
+      sandbox.innerHTML = '';
+
+      const page = document.createElement('div');
+      page.className = 'a5-page';
+      const content = document.createElement('div');
+      content.className = 'page-content-layer';
+      const grid = document.createElement('div');
+      grid.className = `chat-columns ${colsPerPage === 1 ? 'single-col' : ''}`;
+      const col = document.createElement('div');
+      col.className = 'chat-col';
+      col.style.overflow = 'visible'; // Allow measuring elements cleanly
+
+      grid.appendChild(col);
+      content.appendChild(grid);
+      page.appendChild(content);
+      sandbox.appendChild(page);
+
+      // Measure real available inner column height from grid (excludes page padding!)
+      const colMaxHeight = Math.max(100, grid.clientHeight - 6);
+      const ROW_GAP = 3.5;
+
+      // Measure date pill height once
+      const samplePill = createDatePillEl('2026-04-20');
+      col.appendChild(samplePill);
+      const datePillHeight = samplePill.offsetHeight + 4; // includes 2px top + 2px bottom margin
+      col.innerHTML = '';
+
+      // Batch-measure all message row heights without layout thrashing
+      const heights = new Array(msgs.length);
+      const BATCH_SIZE = 250;
+      for (let start = 0; start < msgs.length; start += BATCH_SIZE) {
+        const end = Math.min(msgs.length, start + BATCH_SIZE);
+        const frag = document.createDocumentFragment();
+        const nodes = [];
+        for (let i = start; i < end; i++) {
+          const el = createMessageRowEl(msgs[i], { interactive: false });
+          nodes.push(el);
+          frag.appendChild(el);
+        }
+        col.appendChild(frag);
+        // Single layout read pass for the whole batch
+        for (let j = 0; j < nodes.length; j++) {
+          heights[start + j] = nodes[j].offsetHeight;
+        }
+        col.innerHTML = '';
+      }
+      sandbox.innerHTML = '';
+
+      // Pack columns using real measured heights — zero clipping, zero orphaned date pills!
       const columns = [];
       let currentCol = [];
-      let used = 0;
+      let usedHeight = 0;
       let lastDate = '';
 
-      msgs.forEach(m => {
-        const needsDate = m.date && m.date !== lastDate;
-        const w = estimateMsgWeight(m) + (needsDate ? 22 : 0);
-        if (used + w > colBudget && currentCol.length > 0) {
+      for (let i = 0; i < msgs.length; i++) {
+        const m = msgs[i];
+        const needsDate = Boolean(m.date && m.date !== lastDate);
+        const msgH = heights[i];
+        const neededH =
+          (currentCol.length > 0 ? ROW_GAP : 0) +
+          (needsDate ? datePillHeight + ROW_GAP : 0) +
+          msgH;
+
+        if (usedHeight + neededH > colMaxHeight && currentCol.length > 0) {
           columns.push(currentCol);
           currentCol = [];
-          used = 0;
+          usedHeight = 0;
         }
+
         if (needsDate) {
           currentCol.push({ type: 'date', label: m.date });
+          usedHeight += (currentCol.length > 1 ? ROW_GAP : 0) + datePillHeight;
           lastDate = m.date;
         }
+
         currentCol.push({ type: 'msg', data: m });
-        used += w;
-      });
+        usedHeight += (currentCol.length > 1 ? ROW_GAP : 0) + msgH;
+      }
+
       if (currentCol.length) columns.push(currentCol);
 
       state.pages = [];
@@ -1125,20 +2039,34 @@
       const maxSpread = Math.max(0, Math.ceil(state.pages.length / 2) - 1);
       if (state.spreadIndex > maxSpread) state.spreadIndex = maxSpread;
 
+      document.getElementById('book-stats').textContent =
+        `${msgs.length.toLocaleString()} messages • ${state.pages.length} chat page${state.pages.length === 1 ? '' : 's'}`;
+      const jumpInput = document.getElementById('page-jump-input');
+      jumpInput.max = String(state.pages.length);
+
       renderSpread();
     }
 
-    function buildPageElement(pageCols, pageNum, extraClass = '') {
+    function applyPageBackground(bgLayer) {
+      if (state.design.customBgUrl) {
+        bgLayer.style.background = '';
+        bgLayer.style.backgroundImage = `url(${state.design.customBgUrl})`;
+        bgLayer.style.backgroundSize = 'cover';
+        bgLayer.style.backgroundPosition = 'center';
+      } else {
+        const preset = BG_PRESETS[state.design.bgPreset] || BG_PRESETS[0];
+        bgLayer.style.background = preset.css;
+        bgLayer.style.backgroundSize = preset.size || 'cover';
+      }
+    }
+
+    function buildPageElement(pageCols, pageNum, extraClass = '', interactive = true) {
       const page = document.createElement('div');
       page.className = `a5-page ${extraClass}`;
 
       const bgLayer = document.createElement('div');
       bgLayer.className = 'page-bg-layer';
-      if (state.design.customBgUrl) {
-        bgLayer.style.backgroundImage = `url(${state.design.customBgUrl})`;
-      } else {
-        bgLayer.style.background = BG_PRESETS[state.design.bgPreset].css;
-      }
+      applyPageBackground(bgLayer);
 
       const washLayer = document.createElement('div');
       washLayer.className = 'page-wash-layer';
@@ -1156,78 +2084,10 @@
 
         colItems.forEach(item => {
           if (item.type === 'date') {
-            const pill = document.createElement('div');
-            pill.className = 'date-pill';
-            pill.textContent = item.label;
-            colEl.appendChild(pill);
-            return;
+            colEl.appendChild(createDatePillEl(item.label));
+          } else {
+            colEl.appendChild(createMessageRowEl(item.data, { interactive }));
           }
-
-          const m = item.data;
-          const p = state.participants[m.sender] || { display: m.sender, align: 'left', color: '#00838f' };
-
-          const row = document.createElement('div');
-          row.className = `msg-row align-${p.align}`;
-
-          const bubble = document.createElement('div');
-          bubble.className = `bubble ${state.design.bubbleStyle} is-${p.align}`;
-          bubble.style.setProperty('--sender-color', p.color);
-
-          const senderEl = document.createElement('div');
-          senderEl.className = 'msg-sender';
-          senderEl.textContent = p.display;
-          bubble.appendChild(senderEl);
-
-          if (m.mediaType === 'photo') {
-            const src = m.inlineDataUrl || (state.mediaFiles[m.mediaName] && state.mediaFiles[m.mediaName].url);
-            if (src) {
-              const img = document.createElement('img');
-              img.className = 'msg-photo';
-              img.src = src;
-              bubble.appendChild(img);
-            }
-          }
-
-          if (m.text) {
-            const body = document.createElement('div');
-            body.className = 'msg-body';
-            body.textContent = m.text;
-            bubble.appendChild(body);
-          }
-
-          if (m.mediaType === 'video' || m.mediaType === 'audio') {
-            const qrUrl = getQrUrlForMessage(m);
-            const qrCard = document.createElement('div');
-            qrCard.className = 'qr-card';
-            qrCard.innerHTML = `
-              <div class="qr-svg-wrap">${QR.makeQR(qrUrl)}</div>
-              <div class="qr-meta">
-                <div class="qr-label">${m.mediaType === 'audio' ? '🎤 Voice Note' : '🎬 Video Clip'}</div>
-                <div class="qr-sub">Scan QR to play</div>
-              </div>
-            `;
-            bubble.appendChild(qrCard);
-          }
-
-          if (m.time) {
-            const t = document.createElement('div');
-            t.className = 'msg-time';
-            t.textContent = m.time;
-            bubble.appendChild(t);
-          }
-
-          const controls = document.createElement('div');
-          controls.className = 'edit-controls';
-          controls.innerHTML = `<button title="Edit">✎</button><button title="Hide">✕</button>`;
-          controls.children[0].onclick = () => {
-            const next = prompt('Edit message text:', m.text || '');
-            if (next !== null) { m.text = next; paginateAndRender(); }
-          };
-          controls.children[1].onclick = () => { m.hidden = true; paginateAndRender(); };
-
-          row.appendChild(controls);
-          row.appendChild(bubble);
-          colEl.appendChild(row);
         });
 
         grid.appendChild(colEl);
@@ -1251,13 +2111,16 @@
       const leftIdx = state.spreadIndex * 2;
       const rightIdx = leftIdx + 1;
 
-      wrap.appendChild(buildPageElement(state.pages[leftIdx] || [[]], leftIdx + 1, 'spread-page-left'));
+      wrap.appendChild(buildPageElement(state.pages[leftIdx] || [[]], leftIdx + 1, 'spread-page-left', true));
       if (state.pages[rightIdx]) {
-        wrap.appendChild(buildPageElement(state.pages[rightIdx], rightIdx + 1, 'spread-page-right'));
+        wrap.appendChild(buildPageElement(state.pages[rightIdx], rightIdx + 1, 'spread-page-right', true));
       }
 
       document.getElementById('spread-indicator').textContent =
         `Pages ${leftIdx + 1}${state.pages[rightIdx] ? ' – ' + (rightIdx + 1) : ''} of ${state.pages.length}`;
+      document.getElementById('page-jump-input').value = String(leftIdx + 1);
+      document.getElementById('btn-prev-spread').disabled = state.spreadIndex <= 0;
+      document.getElementById('btn-next-spread').disabled = rightIdx + 1 >= state.pages.length;
     }
 
     /* ============================================================
@@ -1266,37 +2129,64 @@
     function renderParticipantsUI() {
       const box = document.getElementById('participants-list');
       box.innerHTML = '';
-      Object.entries(state.participants).forEach(([key, p]) => {
+      Object.entries(state.participants).forEach(([key, p], idx) => {
         const div = document.createElement('div');
         div.style.cssText = 'border:1px solid #eee; border-radius:10px; padding:10px; margin-bottom:8px;';
-        div.innerHTML = `
-          <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
-            <input type="text" value="${p.display}" style="flex:1; padding:5px 8px; border:1px solid #ddd; border-radius:6px; font-size:12px;" />
-            <label style="font-size:11px;"><input type="radio" name="al_${key}" value="left" ${p.align === 'left' ? 'checked' : ''}> Left</label>
-            <label style="font-size:11px;"><input type="radio" name="al_${key}" value="right" ${p.align === 'right' ? 'checked' : ''}> Right</label>
-          </div>
-          <div style="display:flex; gap:5px;">
-            ${PARTICIPANT_COLORS.map(c => `<span data-c="${c}" style="width:20px; height:20px; border-radius:4px; background:${c}; cursor:pointer; border:${p.color === c ? '2px solid #000' : '1px solid rgba(0,0,0,0.1)'};"></span>`).join('')}
-          </div>
-        `;
-        div.querySelector('input[type="text"]').oninput = e => { p.display = e.target.value; renderSpread(); };
-        div.querySelectorAll('input[type="radio"]').forEach(r => r.onchange = e => { p.align = e.target.value; renderSpread(); });
-        div.querySelectorAll('[data-c]').forEach(sw => sw.onclick = () => { p.color = sw.dataset.c; renderParticipantsUI(); renderSpread(); });
+
+        const topRow = document.createElement('div');
+        topRow.style.cssText = 'display:flex; gap:8px; align-items:center; margin-bottom:8px;';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = p.display;
+        nameInput.style.cssText = 'flex:1; padding:5px 8px; border:1px solid #ddd; border-radius:6px; font-size:12px;';
+        nameInput.oninput = e => { p.display = e.target.value; renderSpread(); };
+        topRow.appendChild(nameInput);
+
+        ['left', 'right'].forEach(side => {
+          const lbl = document.createElement('label');
+          lbl.style.fontSize = '11px';
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = `al_${idx}`;
+          radio.value = side;
+          radio.checked = p.align === side;
+          radio.onchange = () => { p.align = side; renderSpread(); };
+          lbl.appendChild(radio);
+          lbl.appendChild(document.createTextNode(side === 'left' ? ' Left' : ' Right'));
+          topRow.appendChild(lbl);
+        });
+
+        const colorRow = document.createElement('div');
+        colorRow.style.cssText = 'display:flex; gap:5px;';
+        PARTICIPANT_COLORS.forEach(c => {
+          const sw = document.createElement('span');
+          sw.style.cssText = `width:20px; height:20px; border-radius:4px; background:${c}; cursor:pointer; border:${p.color === c ? '2px solid #000' : '1px solid rgba(0,0,0,0.1)'};`;
+          sw.onclick = () => { p.color = c; renderParticipantsUI(); renderSpread(); };
+          colorRow.appendChild(sw);
+        });
+
+        div.appendChild(topRow);
+        div.appendChild(colorRow);
         box.appendChild(div);
       });
     }
 
     function updateMediaCountUI() {
-      const count = state.messages.filter(m => m.mediaType === 'video' || m.mediaType === 'audio').length;
-      document.getElementById('qr-media-count').textContent = `${count} videos & voice notes in active chat`;
+      const mediaMsgs = state.messages.filter(m => m.mediaType === 'video' || m.mediaType === 'audio');
+      const uploadedCount = mediaMsgs.filter(m => Boolean(getQrUrlForMessage(m))).length;
+      const shareCount = state.messages.filter(m => Boolean(m.shareUrl)).length;
+      document.getElementById('qr-media-count').textContent =
+        `${mediaMsgs.length} videos/voice notes (${uploadedCount} with active QR) • ${shareCount} shared Reels/Posts`;
     }
 
     function initGalleries() {
       const bgGrid = document.getElementById('bg-grid');
       BG_PRESETS.forEach((b, i) => {
         const el = document.createElement('div');
-        el.className = `bg-swatch ${i === 0 ? 'selected' : ''}`;
+        el.className = `bg-swatch ${i === state.design.bgPreset ? 'selected' : ''}`;
         el.style.background = b.css;
+        if (b.size) el.style.backgroundSize = b.size;
         el.title = b.name;
         el.onclick = () => {
           state.design.bgPreset = i;
@@ -1350,22 +2240,50 @@
       const container = document.getElementById('print-container');
       container.innerHTML = '';
 
-      // 1. Cover
-      const coverClone = document.getElementById('cover-preview').cloneNode(true);
-      coverClone.querySelector('#cover-title').setAttribute('value', document.getElementById('cover-title').value);
-      coverClone.querySelector('#cover-subtitle').setAttribute('value', document.getElementById('cover-subtitle').value);
-      container.appendChild(coverClone);
+      // 1. Cover (clean static print elements, no <input> artifacts or duplicate IDs)
+      const coverPage = document.createElement('div');
+      coverPage.className = 'a5-page cover-canvas';
+      const coverPreset = COVER_PRESETS[state.cover.preset];
+      coverPage.style.background = coverPreset.bg;
+      coverPage.style.color = state.cover.textColor;
+
+      const coverInner = document.createElement('div');
+      coverInner.className = 'cover-inner';
+
+      const titleDiv = document.createElement('div');
+      titleDiv.className = 'cover-title-print';
+      titleDiv.textContent = document.getElementById('cover-title').value;
+      coverInner.appendChild(titleDiv);
+
+      const subDiv = document.createElement('div');
+      subDiv.className = 'cover-sub-print';
+      subDiv.textContent = document.getElementById('cover-subtitle').value;
+      coverInner.appendChild(subDiv);
+
+      if (state.cover.photoUrl) {
+        const img = document.createElement('img');
+        img.className = 'cover-photo-preview';
+        img.src = state.cover.photoUrl;
+        img.alt = 'Cover';
+        coverInner.appendChild(img);
+      }
+
+      coverPage.appendChild(coverInner);
+      container.appendChild(coverPage);
 
       // 2. Dedication
       const dedPage = document.createElement('div');
       dedPage.className = 'a5-page';
       dedPage.style.padding = '18mm';
-      dedPage.innerHTML = `<div style="white-space:pre-wrap; font-family:var(--book-font); font-size:11pt; line-height:1.7;">${document.getElementById('dedication-text').value}</div>`;
+      const dedBody = document.createElement('div');
+      dedBody.style.cssText = 'white-space:pre-wrap; font-family:var(--book-font); font-size:11pt; line-height:1.7;';
+      dedBody.textContent = document.getElementById('dedication-text').value;
+      dedPage.appendChild(dedBody);
       container.appendChild(dedPage);
 
       // 3. Chat Pages
       state.pages.forEach((cols, i) => {
-        container.appendChild(buildPageElement(cols, i + 1));
+        container.appendChild(buildPageElement(cols, i + 1, '', false));
       });
 
       // 4. Extra Blank / Notes Page
@@ -1373,26 +2291,45 @@
         const extra = document.createElement('div');
         extra.className = `a5-page ${state.dedication.extraStyle === 'blank' ? '' : state.dedication.extraStyle}`;
         extra.style.padding = '18mm';
-        extra.innerHTML = `<div style="white-space:pre-wrap; font-family:var(--book-font); font-size:11pt; line-height:1.7;">${document.getElementById('extra-page-text').value}</div>`;
+        const extraBody = document.createElement('div');
+        extraBody.style.cssText = 'white-space:pre-wrap; font-family:var(--book-font); font-size:11pt; line-height:1.7;';
+        extraBody.textContent = document.getElementById('extra-page-text').value;
+        extra.appendChild(extraBody);
         container.appendChild(extra);
       }
+
+      // Wait briefly for any inline images to decode before opening print dialog
+      const imgs = [...container.querySelectorAll('img')];
+      await Promise.all(
+        imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = res; img.onerror = res; }))
+      );
 
       window.print();
     }
 
+    window.addEventListener('afterprint', () => {
+      document.getElementById('print-container').innerHTML = '';
+    });
+
     async function exportMediaPack() {
       const zip = new JSZip();
       let count = 0;
+      const seen = new Set();
       const manifest = ['filename,type,qr_url'];
+
       state.messages.forEach(m => {
-        if ((m.mediaType === 'video' || m.mediaType === 'audio') && m.mediaName && state.mediaFiles[m.mediaName]) {
-          zip.file(m.mediaName, state.mediaFiles[m.mediaName].blob);
-          manifest.push(`"${m.mediaName}","${m.mediaType}","${getQrUrlForMessage(m)}"`);
-          count++;
-        }
+        if (m.mediaType !== 'video' && m.mediaType !== 'audio') return;
+        const entry = getMediaEntry(m);
+        const fname = (entry && entry.name) || m.mediaName;
+        if (!entry || !entry.blob || !fname || seen.has(fname)) return;
+        seen.add(fname);
+        zip.file(fname, entry.blob);
+        manifest.push(`"${fname.replace(/"/g, '""')}","${m.mediaType}","${getQrUrlForMessage(m).replace(/"/g, '""')}"`);
+        count++;
       });
+
       if (!count) {
-        alert('No local video or voice note files found in the active chat to export.');
+        showBanner('No local video or voice note files found in the active chat to export.', 'warn');
         return;
       }
       zip.file('media_manifest.csv', manifest.join('\n'));
@@ -1406,6 +2343,8 @@
     /* ============================================================
        10. EVENT LISTENERS
        ============================================================ */
+    document.getElementById('status-banner-close').onclick = hideBanner;
+
     document.querySelectorAll('.workspace-tab').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('.workspace-tab').forEach(b => b.classList.remove('active'));
@@ -1429,11 +2368,27 @@
       btn.onclick = () => btn.closest('.popover').classList.remove('open');
     });
 
-    document.getElementById('file-import').onchange = e => handleFileImport(e.target.files[0]);
-    document.getElementById('thread-select').onchange = e => {
-      state.activeThread = e.target.value;
-      setActiveMessages(state.threads[state.activeThread]);
+    async function switchThread(threadName) {
+      if (!state.threads[threadName]) return;
+      state.activeThread = threadName;
+      document.getElementById('thread-select').value = threadName;
+      document.getElementById('thread-quick-select').value = threadName;
+      showProgress(`Loading "${threadName}"...`, 35);
+      try {
+        await setActiveMessages(state.threads[threadName], { autoUpload: true });
+      } finally {
+        hideProgress();
+      }
+    }
+
+    document.getElementById('file-import').onchange = e => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      handleFileImport(file);
     };
+    document.getElementById('thread-select').onchange = e => switchThread(e.target.value);
+    document.getElementById('thread-quick-select').onchange = e => switchThread(e.target.value);
+
     document.getElementById('filter-start').onchange = e => { state.design.startDate = e.target.value; paginateAndRender(); };
     document.getElementById('filter-end').onchange = e => { state.design.endDate = e.target.value; paginateAndRender(); };
     document.getElementById('btn-clear-dates').onclick = () => {
@@ -1456,7 +2411,7 @@
     document.getElementById('font-select').onchange = e => {
       state.design.font = e.target.value;
       document.documentElement.style.setProperty('--book-font', e.target.value);
-      renderSpread();
+      paginateAndRender();
     };
     document.getElementById('size-select').onchange = e => {
       state.design.fontSize = e.target.value;
@@ -1469,17 +2424,30 @@
     };
     document.getElementById('bubble-style-select').onchange = e => {
       state.design.bubbleStyle = e.target.value;
-      renderSpread();
+      paginateAndRender();
+    };
+    document.getElementById('share-mode-select').onchange = e => {
+      state.design.shareMode = e.target.value;
+      paginateAndRender();
     };
 
     document.getElementById('auto-upload-r2').onchange = e => { state.design.autoUploadR2 = e.target.checked; };
-    document.getElementById('base-media-url').oninput = e => { state.design.baseMediaUrl = e.target.value; renderSpread(); };
-    document.getElementById('btn-upload-all-r2').onclick = () => {
+    document.getElementById('base-media-url').oninput = e => { state.design.baseMediaUrl = e.target.value; updateMediaCountUI(); paginateAndRender(); };
+    document.getElementById('btn-upload-all-r2').onclick = async () => {
       if (!state.r2Available) {
-        alert('Cloudflare R2 is not active here. Deploy to Cloudflare Pages and bind MEDIA_BUCKET to enable automatic cloud storage.');
+        showBanner('Cloudflare R2 is not bound here. Deploy to Cloudflare Workers and bind MEDIA_BUCKET (Settings > Bindings > R2 bucket) to enable automatic cloud storage.', 'warn');
         return;
       }
-      uploadAllMediaToR2();
+      const result = await uploadAllMediaToR2();
+      if (result.uploaded === 0 && result.failed === 0) {
+        const mediaCount = state.messages.filter(m => m.mediaType === 'video' || m.mediaType === 'audio').length;
+        showBanner(
+          mediaCount
+            ? `All ${mediaCount} video/voice note file(s) with local media are already uploaded to Cloudflare R2.`
+            : 'No local video or voice note files found in the active chat to upload.',
+          'info'
+        );
+      }
     };
 
     document.getElementById('btn-edit-mode').onclick = e => {
@@ -1493,10 +2461,11 @@
       if (!f) return;
       const url = URL.createObjectURL(f);
       const firstSender = Object.keys(state.participants)[0] || 'Me';
+      const now = new Date();
       state.messages.push({
         id: Date.now(), ts: Date.now(),
-        date: new Date().toISOString().slice(0, 10),
-        time: new Date().toTimeString().slice(0, 5),
+        date: formatLocalDate(now),
+        time: formatLocalTime(now),
         sender: firstSender, text: '', mediaType: 'photo', inlineDataUrl: url
       });
       paginateAndRender();
@@ -1532,6 +2501,11 @@
       const maxSpread = Math.max(0, Math.ceil(state.pages.length / 2) - 1);
       if (state.spreadIndex < maxSpread) { state.spreadIndex++; renderSpread(); }
     };
+    document.getElementById('page-jump-input').onchange = e => {
+      const targetPage = Math.max(1, Math.min(state.pages.length, Number(e.target.value) || 1));
+      state.spreadIndex = Math.floor((targetPage - 1) / 2);
+      renderSpread();
+    };
 
     document.getElementById('btn-print').onclick = printBook;
     document.getElementById('btn-export-media').onclick = exportMediaPack;
@@ -1541,6 +2515,10 @@
     initGalleries();
     loadSampleChat();
     checkCloudStatus();
+    // Re-paginate cleanly once web fonts finish loading so measurements use exact font metrics
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => paginateAndRender());
+    }
   </script>
 </body>
 </html>
