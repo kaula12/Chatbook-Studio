@@ -6,14 +6,14 @@
     "directory": "./public",
     "binding": "ASSETS"
   }
-  // Optional: You can either bind MEDIA_BUCKET in the Cloudflare Dashboard
-  // (Settings -> Bindings -> Add -> R2 bucket -> Variable name: MEDIA_BUCKET)
-  // OR uncomment below and replace "chatbook-media" with your actual R2 bucket name:
-  // ,
-  // "r2_buckets": [
-  //   {
-  //     "binding": "MEDIA_BUCKET",
-  //     "bucket_name": "chatbook-media"
-  //   }
-  // ]
+  // IMPORTANT: Running `npx wrangler deploy` removes bindings that were only added
+  // in the Cloudflare Dashboard! To keep R2 bound permanently across deploys, uncomment
+  // the block below and replace "chatbook-media" with your actual R2 bucket name:
+  ,
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "chatbook-media"
+    }
+  ]
 }

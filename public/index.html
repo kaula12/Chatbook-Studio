@@ -24,6 +24,8 @@
       --book-heading-font: 'Playfair Display', serif;
       --book-font-size: 7.5pt;
       --book-line-height: 1.32;
+      --page-w: 148mm;
+      --page-h: 210mm;
     }
 
     * { box-sizing: border-box; }
@@ -86,9 +88,10 @@
     /* Cloud Status Pill */
     .cloud-pill {
       font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-      display: inline-flex; align-items: center; gap: 5px;
+      display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
       background: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb;
     }
+    .cloud-pill:hover { filter: brightness(0.96); }
     .cloud-pill.ready { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
     .cloud-pill.uploading { background: #fef3c7; color: #92400e; border-color: #fde68a; }
     .cloud-pill.error { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
@@ -144,16 +147,40 @@
     }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    /* Swatch Grid */
+    /* Swatch & Frame Grids */
     .bg-grid {
       display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
     }
     .bg-swatch {
-      height: 54px; border-radius: 8px; cursor: pointer;
+      height: 50px; border-radius: 8px; cursor: pointer;
       border: 2px solid transparent; position: relative; overflow: hidden;
       box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
     }
     .bg-swatch.selected { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-light); }
+
+    .frame-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px;
+    }
+    .frame-swatch {
+      height: 76px; border-radius: 8px; cursor: pointer; background: #faf6f0;
+      border: 2px solid transparent; position: relative; overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .frame-swatch.selected { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-light); }
+    .frame-swatch svg {
+      position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+    }
+    .frame-swatch-label {
+      position: relative; z-index: 2; font-size: 9.5px; font-weight: 700;
+      background: rgba(255,255,255,0.88); color: #2a2420;
+      padding: 1.5px 5px; border-radius: 4px; margin-bottom: 4px;
+      max-width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .section-divider {
+      margin: 12px 0 8px; padding-top: 10px; border-top: 1px solid #eee;
+      font-size: 11.5px; font-weight: 700; color: var(--brand);
+    }
 
     /* Main Stage */
     .stage {
@@ -175,10 +202,10 @@
     .status-banner.warn { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
     .status-banner.err { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
 
-    /* A5 Sheet Dimensions (148mm x 210mm) */
+    /* Page Sheet Dimensions (Default A5: 148mm x 210mm; switches cleanly to A4/Letter) */
     .a5-page {
-      width: 148mm;
-      height: 210mm;
+      width: var(--page-w);
+      height: var(--page-h);
       background: #fff;
       box-shadow: 0 10px 30px rgba(0,0,0,0.14);
       position: relative;
@@ -218,25 +245,35 @@
       box-shadow: 8px 10px 26px rgba(0,0,0,0.13);
     }
 
-    /* Inner Page Background & White Wash */
+    /* Inner Page Background, White Wash & Decorative Edge Pattern */
     .page-bg-layer {
-      position: absolute; inset: 0; z-index: 0;
-      background-size: cover; background-position: center;
+      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0;
+      background-size: cover; background-position: center; background-repeat: no-repeat;
     }
     .page-wash-layer {
-      position: absolute; inset: 0; z-index: 1;
+      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
       background: rgba(255,255,255,0.22); pointer-events: none;
     }
+    .page-frame-layer {
+      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2;
+      pointer-events: none; overflow: hidden;
+    }
+    .page-frame-layer svg {
+      display: block; width: 100%; height: 100%;
+    }
     .page-content-layer {
-      position: relative; z-index: 2;
+      position: relative; z-index: 3;
       width: 100%; height: 100%;
       padding: 8mm 7mm 10.5mm 7mm;
       display: flex; flex-direction: column;
     }
+    .a5-page.has-frame .page-content-layer {
+      padding: 10.5mm 10mm 12mm 10mm;
+    }
     .page-footer-num {
       position: absolute; bottom: 3mm; left: 0; right: 0;
       text-align: center; font-size: 7pt; font-weight: 500;
-      color: rgba(0,0,0,0.48); z-index: 3;
+      color: rgba(0,0,0,0.52); z-index: 4;
     }
 
     /* 2-Column Chat Layout */
@@ -399,6 +436,11 @@
       margin-top: 3px; padding: 4px 6px;
       background: #fffbeb; border: 1px dashed #d97706; border-radius: 5px;
       font-size: 5.7pt; color: #92400e;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap;
+    }
+    .qr-pending-action {
+      border: none; background: #92400e; color: #fff; border-radius: 999px;
+      padding: 1.5px 6px; font-size: 5.2pt; font-weight: 700; cursor: pointer;
     }
 
     /* Edit Mode Controls on Bubble */
@@ -421,9 +463,14 @@
     .cover-canvas {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       text-align: center; padding: 18mm 14mm; position: relative;
+      background-size: cover; background-position: center;
     }
-    .cover-overlay { position: absolute; inset: 0; z-index: 1; }
-    .cover-inner { position: relative; z-index: 2; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .cover-overlay { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+    .cover-frame-layer {
+      position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none;
+    }
+    .cover-frame-layer svg { display: block; width: 100%; height: 100%; }
+    .cover-inner { position: relative; z-index: 3; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
     .cover-title-input, .cover-title-print {
       font-family: var(--book-heading-font);
       font-size: 24pt; font-weight: 700; text-align: center;
@@ -444,13 +491,19 @@
     .cover-strip {
       display: flex; gap: 8px; overflow-x: auto; max-width: 92vw;
       padding: 8px; background: #fff; border-radius: 12px;
-      border: 1px solid var(--border); margin-bottom: 14px;
+      border: 1px solid var(--border); margin-bottom: 10px; align-items: center;
+    }
+    .cover-strip-label {
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      white-space: nowrap; padding: 0 4px;
     }
     .cover-thumb {
       width: 44px; height: 60px; border-radius: 6px; cursor: pointer;
-      border: 2px solid transparent; flex-shrink: 0;
+      border: 2px solid transparent; flex-shrink: 0; position: relative; overflow: hidden;
+      background: #faf6f0; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1);
     }
-    .cover-thumb.selected { border-color: var(--brand); }
+    .cover-thumb svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .cover-thumb.selected { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-light); }
 
     /* Dedication & Extra Blank Page */
     .dedication-tabs {
@@ -491,16 +544,34 @@
     #print-container { display: none; }
 
     @media print {
-      @page { size: A5 portrait; margin: 0; }
-      body { background: #fff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      html, body {
+        width: 100% !important; height: 100% !important;
+        margin: 0 !important; padding: 0 !important;
+        background: #fff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
       .topbar, .subtoolbar, .stage, .popover, .progress-bar-wrap, #measure-sandbox { display: none !important; }
-      .qr-test-link, .edit-controls { display: none !important; }
-      #print-container { display: block !important; }
+      .qr-test-link, .edit-controls, .qr-pending-hint, .qr-pending-action { display: none !important; }
+      .qr-pending {
+        background: rgba(255,255,255,0.9) !important;
+        border: 1px solid rgba(0,0,0,0.14) !important;
+        color: #333 !important;
+      }
+      #print-container {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      /* Fill 100% of the chosen print sheet edge-to-edge so backgrounds & borders leave zero white margins */
       #print-container .a5-page {
+        width: 100vw !important;
+        height: 100vh !important;
         box-shadow: none !important;
         page-break-after: always;
         break-after: page;
-        margin: 0;
+        margin: 0 !important;
       }
       #print-container .a5-page:last-child {
         page-break-after: auto;
@@ -508,6 +579,7 @@
       }
     }
   </style>
+  <style id="dynamic-print-page">@page { size: A5 portrait; margin: 0; }</style>
 </head>
 <body>
   <!-- Top Bar -->
@@ -577,19 +649,28 @@
 
   <div class="popover" id="pop-bg">
     <div class="popover-header">
-      <span class="popover-title">Page Background</span>
+      <span class="popover-title">Page Background &amp; Edge Patterns</span>
       <button class="close-btn" data-close>&times;</button>
     </div>
     <div class="bg-grid" id="bg-grid"></div>
     <div class="row-2" style="margin-top:12px;">
       <div class="field">
-        <label>Upload Custom Page Image</label>
+        <label>Upload Custom Full-Bleed Page Image</label>
         <input type="file" id="custom-bg-input" accept="image/*" />
       </div>
       <div class="field">
         <label>White Wash Opacity (<span id="wash-val">25</span>%)</label>
         <input type="range" id="wash-slider" min="0" max="90" value="25" style="width:100%;" />
       </div>
+    </div>
+    <div class="section-divider">Floral &amp; Decorative Edge / Margin Patterns</div>
+    <div class="frame-grid" id="page-frame-grid"></div>
+    <div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+      <label style="font-size:11.5px; display:flex; align-items:center; gap:6px; cursor:pointer; color:var(--text);">
+        <input type="checkbox" id="apply-frame-dedication" checked />
+        Apply edge pattern to Dedication &amp; Extra pages too
+      </label>
+      <button class="btn btn-sm" id="btn-clear-custom-bg">Clear Custom Image</button>
     </div>
   </div>
 
@@ -645,14 +726,30 @@
         </select>
       </div>
     </div>
-    <div class="field">
-      <label>Shared Instagram Reels &amp; Posts</label>
-      <select id="share-mode-select">
-        <option value="compact-qr" selected>Compact Card + Scannable QR Code (Recommended)</option>
-        <option value="compact">Compact Card Only (No QR)</option>
-        <option value="hide">Hide Shared Reels / Posts (Messages Only)</option>
-        <option value="full">Show Full Captions</option>
-      </select>
+    <div class="row-2">
+      <div class="field">
+        <label>Book / Print Page Size (Full-Bleed)</label>
+        <select id="page-size-select">
+          <option value="a5" selected>A5 Portrait (148 × 210 mm)</option>
+          <option value="a4">A4 Portrait (210 × 297 mm)</option>
+          <option value="letter">US Letter (8.5 × 11 in)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Shared Instagram Reels &amp; Posts</label>
+        <select id="share-mode-select">
+          <option value="compact-qr" selected>Compact Card + QR Code</option>
+          <option value="compact">Compact Card Only (No QR)</option>
+          <option value="hide">Hide Shared Reels / Posts</option>
+          <option value="full">Show Full Captions</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:0;">
+      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+        <input type="checkbox" id="hide-unavailable-att" checked />
+        Hide empty "Shared attachment (unavailable in export)" placeholders
+      </label>
     </div>
   </div>
 
@@ -686,20 +783,34 @@
 
     <!-- COVER WORKSPACE -->
     <section class="workspace-view" id="ws-cover">
-      <div class="cover-strip" id="cover-strip"></div>
-      <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap; align-items:center;">
+      <div class="cover-strip" id="cover-strip">
+        <span class="cover-strip-label">Background:</span>
+      </div>
+      <div class="cover-strip" id="cover-frame-strip">
+        <span class="cover-strip-label">Edge Pattern:</span>
+      </div>
+      <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap; align-items:center; justify-content:center;">
         <label class="btn btn-sm">
-          Upload Cover Photo
+          Center Photo
           <input type="file" id="cover-photo-input" accept="image/*" hidden />
         </label>
-        <button class="btn btn-sm" id="btn-clear-cover-photo">Remove Photo</button>
+        <label class="btn btn-sm">
+          Full-Bleed Bg Image
+          <input type="file" id="cover-bg-input" accept="image/*" hidden />
+        </label>
+        <button class="btn btn-sm" id="btn-clear-cover-photo">Clear Photos</button>
         <label style="font-size:12px; display:flex; align-items:center; gap:6px;">
           Text Color:
           <input type="color" id="cover-text-color" value="#2a1f2d" />
         </label>
+        <label style="font-size:12px; display:flex; align-items:center; gap:6px;">
+          Wash:
+          <input type="range" id="cover-wash-slider" min="0" max="80" value="0" style="width:76px;" />
+        </label>
       </div>
       <div class="a5-page cover-canvas" id="cover-preview">
         <div class="cover-overlay" id="cover-overlay"></div>
+        <div class="cover-frame-layer" id="cover-frame-layer"></div>
         <div class="cover-inner" id="cover-inner">
           <input type="text" class="cover-title-input" id="cover-title" value="Our Chat Story" />
           <input type="text" class="cover-sub-input" id="cover-subtitle" value="Instagram Memories • 2026" />
@@ -726,8 +837,9 @@
         </select>
       </div>
       <div class="a5-page" id="dedication-preview" style="padding:18mm;">
-        <textarea class="dedication-textarea" id="dedication-text" placeholder="Write a personal dedication here..."></textarea>
-        <textarea class="dedication-textarea paper-lined" id="extra-page-text" style="display:none;" placeholder="Leave blank for handwriting after printing, or type a note here..."></textarea>
+        <div class="page-frame-layer" id="dedication-frame-layer"></div>
+        <textarea class="dedication-textarea" id="dedication-text" style="position:relative; z-index:3;" placeholder="Write a personal dedication here..."></textarea>
+        <textarea class="dedication-textarea paper-lined" id="extra-page-text" style="display:none; position:relative; z-index:3;" placeholder="Leave blank for handwriting after printing, or type a note here..."></textarea>
       </div>
     </section>
 
@@ -906,6 +1018,9 @@
         title: 'Our Chat Story',
         subtitle: 'Instagram Memories • 2026',
         photoUrl: '',
+        bgUrl: '',
+        wash: 0,
+        frameId: 'none',
         textColor: '#2a1f2d'
       },
       dedication: {
@@ -919,11 +1034,15 @@
         bgPreset: 3, // Warm Ivory default for clean book readability
         customBgUrl: '',
         wash: 25,
+        frameId: 'none',
+        applyFrameDedication: true,
+        pageSize: 'a5',
         font: "'DM Sans', sans-serif",
         fontSize: '7.5pt',
         columns: 2,
         bubbleStyle: 'style-tail',
         shareMode: 'compact-qr',
+        hideUnavailableAtt: true,
         startDate: '',
         endDate: '',
         baseMediaUrl: '',
@@ -965,26 +1084,399 @@
       { bg: 'linear-gradient(135deg, #0369a1 0%, #0ea5e9 100%)', text: '#ffffff' }
     ];
 
+    const PAGE_SIZES = {
+      a5: { w: '148mm', h: '210mm', cssSize: 'A5 portrait' },
+      a4: { w: '210mm', h: '297mm', cssSize: 'A4 portrait' },
+      letter: { w: '215.9mm', h: '279.4mm', cssSize: 'letter portrait' }
+    };
+
+    /* Decorative Floral & Edge/Margin SVG Patterns (crisp 300+ DPI vector, viewBox 148x210) */
+    const FRAME_PATTERNS = [
+      {
+        id: 'none',
+        name: 'None',
+        svg: ''
+      },
+      {
+        id: 'lavender-daisies',
+        name: 'Lavender Daisies',
+        svg: `<svg viewBox="0 0 148 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Sketchy outer frame & inner dashed stitch (stops around corner flowers) -->
+          <path d="M 8 106 C 7.5 72 8.5 38 8 10 C 46 9 102 10.5 140 9.5 C 141 68 139.5 142 140.5 200 C 115 201 86 199.5 60 200.5" fill="none" stroke="#1e1b24" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M 11.5 104 C 11 72 12 40 11.5 13.5 C 48 12.8 100 14 136.5 13 C 137.2 70 136 140 137 196.5 C 114 197.2 86 196 62 197" fill="none" stroke="#1e1b24" stroke-width="0.65" stroke-dasharray="2.4 2.2" stroke-linecap="round"/>
+          <!-- Stems & Leaves -->
+          <g stroke="#1e1b24" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 27 210 C 27 188 28 168 27 148" fill="none"/>
+            <path d="M 48 210 C 47.5 194 48 180 47.5 168" fill="none"/>
+            <path d="M 11 210 C 11 196 11.5 184 11 174" fill="none"/>
+            <path d="M 27 186 C 20 183 18 178 25 178 C 27 180 27 184 27 186 Z" fill="#4f9d5a"/>
+            <path d="M 27.5 173 C 34 170 36 165 29 165 C 27.5 167 27.5 171 27.5 173 Z" fill="#4f9d5a"/>
+            <path d="M 48 197 C 54 194 56 189 49 189 C 47.5 191 48 195 48 197 Z" fill="#4f9d5a"/>
+            <path d="M 47.5 186 C 41 183 39.5 178 46.5 178 C 48 180 47.5 184 47.5 186 Z" fill="#4f9d5a"/>
+            <path d="M 11 194 C 17 191 18 186 12 187 Z" fill="#4f9d5a"/>
+          </g>
+          <!-- Main Lavender Daisy (27,138) -->
+          <g transform="translate(27,138)" stroke="#1e1b24" stroke-width="0.75">
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(0)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(30)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(60)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(90)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(120)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(150)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(180)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(210)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(240)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(270)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(300)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(330)"/>
+            <circle cx="0" cy="0" r="4.2" fill="#f7c6d0"/>
+          </g>
+          <!-- Right Daisy (48,164) -->
+          <g transform="translate(48,164) scale(0.76)" stroke="#1e1b24" stroke-width="0.85">
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(15)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(45)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(75)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(105)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(135)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(165)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(195)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(225)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(255)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(285)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(315)"/>
+            <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(345)"/>
+            <circle cx="0" cy="0" r="4.2" fill="#f7c6d0"/>
+          </g>
+          <!-- Small Left Daisy (10,172) -->
+          <g transform="translate(10,172) scale(0.62)" stroke="#1e1b24" stroke-width="1">
+            <ellipse cx="0" cy="-12" rx="3.3" ry="9" fill="#c2b8f0" transform="rotate(0)"/>
+            <ellipse cx="0" cy="-12" rx="3.3" ry="9" fill="#b7aceb" transform="rotate(40)"/>
+            <ellipse cx="0" cy="-12" rx="3.3" ry="9" fill="#c2b8f0" transform="rotate(80)"/>
+            <ellipse cx="0" cy="-12" rx="3.3" ry="9" fill="#b7aceb" transform="rotate(120)"/>
+            <ellipse cx="0" cy="-12" rx="3.3" ry="9" fill="#c2b8f0" transform="rotate(160)"/>
+            <ellipse cx="0" cy="-12" rx="3.3" ry="9" fill="#b7aceb" transform="rotate(200)"/>
+            <ellipse cx="0" cy="-12" rx="3.3" ry="9" fill="#c2b8f0" transform="rotate(240)"/>
+            <ellipse cx="0" cy="-12" rx="3.3" ry="9" fill="#b7aceb" transform="rotate(280)"/>
+            <ellipse cx="0" cy="-12" rx="3.3" ry="9" fill="#c2b8f0" transform="rotate(320)"/>
+            <circle cx="0" cy="0" r="4.2" fill="#f7c6d0"/>
+          </g>
+          <!-- Doodle Swirls -->
+          <g fill="none" stroke="#1e1b24" stroke-width="0.7" stroke-linecap="round">
+            <path d="M 20 112 a 1.2 1.2 0 1 1 2.2 0.7 a 2.5 2.5 0 1 1 -4.4 -1.2 a 3.8 3.8 0 1 1 6.4 2.1"/>
+            <path d="M 41 119 a 1.1 1.1 0 1 1 2 0.6 a 2.2 2.2 0 1 1 -3.9 -1.1 a 3.3 3.3 0 1 1 5.6 1.8"/>
+            <path d="M 54 140 a 1 1 0 1 1 1.8 0.5 a 2 2 0 1 1 -3.5 -1 a 3 3 0 1 1 5 1.6"/>
+            <path d="M 62 184 a 1.1 1.1 0 1 1 2 0.6 a 2.2 2.2 0 1 1 -3.9 -1.1 a 3.3 3.3 0 1 1 5.6 1.8"/>
+            <path d="M 35 186 a 1 1 0 1 1 1.8 0.5 a 2 2 0 1 1 -3.5 -1 a 3 3 0 1 1 5 1.6"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'watercolor-vines',
+        name: 'Botanical Vines',
+        svg: `<svg viewBox="0 0 148 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Soft lavender watercolor corner washes -->
+          <path d="M 0 0 L 76 0 C 66 16 48 16 42 30 C 36 44 22 44 18 62 C 14 78 6 82 0 86 Z" fill="#a78bfa" opacity="0.28"/>
+          <path d="M 0 0 L 58 0 C 48 12 34 15 26 28 C 18 41 10 56 0 68 Z" fill="#8b5cf6" opacity="0.18"/>
+          <path d="M 148 210 L 66 210 C 76 192 94 192 100 176 C 106 160 122 158 128 140 C 134 122 142 120 148 114 Z" fill="#a78bfa" opacity="0.28"/>
+          <path d="M 148 210 L 84 210 C 96 196 112 192 120 178 C 128 164 138 148 148 134 Z" fill="#8b5cf6" opacity="0.18"/>
+          <!-- Opposite corner watercolor dots + swirls -->
+          <circle cx="126" cy="22" r="8" fill="#a78bfa" opacity="0.28"/>
+          <circle cx="137" cy="36" r="4.5" fill="#a78bfa" opacity="0.28"/>
+          <circle cx="19" cy="176" r="9" fill="#a78bfa" opacity="0.28"/>
+          <circle cx="13" cy="158" r="4.5" fill="#a78bfa" opacity="0.28"/>
+          <g fill="none" stroke="#1f1b24" stroke-width="0.65" stroke-linecap="round">
+            <path d="M 123 26 a 1 1 0 1 1 2 0.6 a 2.2 2.2 0 1 1 -3.8 -1 a 3.3 3.3 0 1 1 5.5 1.8"/>
+            <path d="M 136 40 a 0.8 0.8 0 1 1 1.6 0.4 a 1.7 1.7 0 1 1 -3 -0.8 a 2.5 2.5 0 1 1 4.2 1.4"/>
+            <path d="M 18 182 a 1.1 1.1 0 1 1 2 0.6 a 2.3 2.3 0 1 1 -4 -1.1 a 3.4 3.4 0 1 1 5.7 1.9"/>
+            <path d="M 15 162 a 0.9 0.9 0 1 1 1.7 0.5 a 1.8 1.8 0 1 1 -3.1 -0.9 a 2.7 2.7 0 1 1 4.5 1.5"/>
+          </g>
+          <!-- Top-left ink botanical branches -->
+          <g fill="none" stroke="#1f1b24" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 0 0 C 20 8 46 14 78 12"/>
+            <path d="M 0 0 C 8 24 14 54 10 88"/>
+            <path d="M 16 6 C 22 0 30 0 34 4 C 28 8 22 8 16 6 Z"/>
+            <path d="M 30 10 C 36 16 44 19 49 16 C 45 11 37 9 30 10 Z"/>
+            <path d="M 48 12 C 54 6 62 4 68 7 C 62 12 54 13 48 12 Z"/>
+            <path d="M 68 12 C 76 8 86 9 94 12 C 86 15 76 16 68 12 Z"/>
+            <path d="M 6 18 C 14 20 20 26 19 32 C 12 29 7 24 6 18 Z"/>
+            <path d="M 10 34 C 3 38 1 46 4 52 C 10 47 12 40 10 34 Z"/>
+            <path d="M 12 52 C 20 55 26 62 24 69 C 17 65 13 59 12 52 Z"/>
+            <path d="M 11 72 C 6 80 7 89 10 96 C 14 89 15 80 11 72 Z"/>
+          </g>
+          <!-- Bottom-right ink botanical branches -->
+          <g fill="none" stroke="#1f1b24" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 148 210 C 124 202 96 196 62 198"/>
+            <path d="M 148 210 C 138 184 132 152 136 116"/>
+            <path d="M 130 203 C 122 208 114 209 109 205 C 115 201 123 200 130 203 Z"/>
+            <path d="M 112 198 C 104 191 96 188 90 192 C 95 198 103 200 112 198 Z"/>
+            <path d="M 90 197 C 82 203 74 205 67 202 C 74 196 82 195 90 197 Z"/>
+            <path d="M 66 198 C 56 195 46 195 38 199 C 46 202 56 202 66 198 Z"/>
+            <path d="M 141 190 C 132 187 126 180 128 173 C 135 177 140 183 141 190 Z"/>
+            <path d="M 136 170 C 143 165 146 157 143 150 C 137 156 135 163 136 170 Z"/>
+            <path d="M 135 150 C 126 146 120 139 122 132 C 129 136 134 142 135 150 Z"/>
+            <path d="M 136 128 C 131 119 132 109 136 101 C 140 109 140 119 136 128 Z"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'blossom-vine',
+        name: 'Blossom Vine',
+        svg: `<svg viewBox="0 0 148 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Bold hand-drawn dashed border on top, right, bottom -->
+          <path d="M 28 9 L 139 9 L 139 201 L 28 201" fill="none" stroke="#18181b" stroke-width="2.4" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Climbing green vine on left margin -->
+          <path d="M 18 0 C 8 18 26 36 16 54 C 6 72 26 90 15 108 C 5 126 25 144 15 162 C 5 180 24 196 18 210" fill="none" stroke="#65a30d" stroke-width="1.4" stroke-linecap="round"/>
+          <!-- Leaves -->
+          <g fill="#7cb342" stroke="#4d7c0f" stroke-width="0.45">
+            <path d="M 17 14 C 24 10 28 6 24 15 C 22 18 18 16 17 14 Z"/>
+            <path d="M 12 30 C 4 28 1 23 6 33 C 9 36 12 33 12 30 Z"/>
+            <path d="M 20 48 C 28 44 32 39 27 50 C 24 53 20 51 20 48 Z"/>
+            <path d="M 12 68 C 4 65 1 60 6 70 C 9 73 12 71 12 68 Z"/>
+            <path d="M 19 88 C 28 84 32 79 27 90 C 24 93 19 91 19 88 Z"/>
+            <path d="M 11 108 C 3 105 1 100 6 110 C 9 113 11 111 11 108 Z"/>
+            <path d="M 19 128 C 28 124 32 119 27 130 C 24 133 19 131 19 128 Z"/>
+            <path d="M 11 148 C 3 145 1 140 6 150 C 9 153 11 151 11 148 Z"/>
+            <path d="M 19 168 C 28 164 32 159 27 170 C 24 173 19 171 19 168 Z"/>
+            <path d="M 12 188 C 4 185 1 180 6 190 C 9 193 12 191 12 188 Z"/>
+          </g>
+          <!-- Magenta 5-petal flowers along the vine -->
+          <g fill="#c2185b" opacity="0.92">
+            <g transform="translate(9,12)"><circle cx="0" cy="-3.2" r="2.6"/><circle cx="3" cy="-1" r="2.6"/><circle cx="1.9" cy="2.6" r="2.6"/><circle cx="-1.9" cy="2.6" r="2.6"/><circle cx="-3" cy="-1" r="2.6"/><circle cx="0" cy="0" r="1.4" fill="#fde047"/></g>
+            <g transform="translate(22,35)"><circle cx="0" cy="-3.4" r="2.7"/><circle cx="3.2" cy="-1" r="2.7"/><circle cx="2" cy="2.7" r="2.7"/><circle cx="-2" cy="2.7" r="2.7"/><circle cx="-3.2" cy="-1" r="2.7"/><circle cx="0" cy="0" r="1.4" fill="#fde047"/></g>
+            <g transform="translate(9,62)"><circle cx="0" cy="-3.2" r="2.6"/><circle cx="3" cy="-1" r="2.6"/><circle cx="1.9" cy="2.6" r="2.6"/><circle cx="-1.9" cy="2.6" r="2.6"/><circle cx="-3" cy="-1" r="2.6"/><circle cx="0" cy="0" r="1.4" fill="#fde047"/></g>
+            <g transform="translate(22,90)"><circle cx="0" cy="-3.4" r="2.7"/><circle cx="3.2" cy="-1" r="2.7"/><circle cx="2" cy="2.7" r="2.7"/><circle cx="-2" cy="2.7" r="2.7"/><circle cx="-3.2" cy="-1" r="2.7"/><circle cx="0" cy="0" r="1.4" fill="#fde047"/></g>
+            <g transform="translate(10,118)"><circle cx="0" cy="-3.2" r="2.6"/><circle cx="3" cy="-1" r="2.6"/><circle cx="1.9" cy="2.6" r="2.6"/><circle cx="-1.9" cy="2.6" r="2.6"/><circle cx="-3" cy="-1" r="2.6"/><circle cx="0" cy="0" r="1.4" fill="#fde047"/></g>
+            <g transform="translate(22,146)"><circle cx="0" cy="-3.4" r="2.7"/><circle cx="3.2" cy="-1" r="2.7"/><circle cx="2" cy="2.7" r="2.7"/><circle cx="-2" cy="2.7" r="2.7"/><circle cx="-3.2" cy="-1" r="2.7"/><circle cx="0" cy="0" r="1.4" fill="#fde047"/></g>
+            <g transform="translate(10,174)"><circle cx="0" cy="-3.2" r="2.6"/><circle cx="3" cy="-1" r="2.6"/><circle cx="1.9" cy="2.6" r="2.6"/><circle cx="-1.9" cy="2.6" r="2.6"/><circle cx="-3" cy="-1" r="2.6"/><circle cx="0" cy="0" r="1.4" fill="#fde047"/></g>
+            <g transform="translate(21,196)"><circle cx="0" cy="-3.2" r="2.6"/><circle cx="3" cy="-1" r="2.6"/><circle cx="1.9" cy="2.6" r="2.6"/><circle cx="-1.9" cy="2.6" r="2.6"/><circle cx="-3" cy="-1" r="2.6"/><circle cx="0" cy="0" r="1.4" fill="#fde047"/></g>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'bubble-rings',
+        name: 'Color Rings',
+        svg: `<svg viewBox="0 0 148 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <g fill="none" stroke-width="0.95" opacity="0.62">
+            <!-- Left edge colorful overlapping rings -->
+            <circle cx="5" cy="8" r="6" stroke="#ec4899"/><circle cx="11" cy="14" r="4.5" stroke="#8b5cf6"/><circle cx="4" cy="20" r="5" stroke="#06b6d4"/>
+            <circle cx="9" cy="29" r="7" stroke="#22c55e"/><circle cx="3" cy="36" r="4" stroke="#f59e0b"/><circle cx="12" cy="41" r="5" stroke="#3b82f6"/>
+            <circle cx="5" cy="51" r="6.5" stroke="#a855f7"/><circle cx="10" cy="60" r="4.2" stroke="#ef4444"/><circle cx="4" cy="69" r="5.8" stroke="#14b8a6"/>
+            <circle cx="11" cy="79" r="6" stroke="#f97316"/><circle cx="4" cy="88" r="4.8" stroke="#6366f1"/><circle cx="9" cy="98" r="7" stroke="#ec4899"/>
+            <circle cx="4" cy="108" r="5" stroke="#22c55e"/><circle cx="11" cy="117" r="4.5" stroke="#06b6d4"/><circle cx="5" cy="127" r="6.5" stroke="#8b5cf6"/>
+            <circle cx="10" cy="138" r="5.5" stroke="#eab308"/><circle cx="4" cy="147" r="6" stroke="#14b8a6"/><circle cx="11" cy="157" r="5" stroke="#ec4899"/>
+            <circle cx="5" cy="168" r="7" stroke="#3b82f6"/><circle cx="10" cy="179" r="4.8" stroke="#22c55e"/><circle cx="4" cy="189" r="5.5" stroke="#a855f7"/>
+            <circle cx="11" cy="199" r="6.2" stroke="#f59e0b"/><circle cx="4" cy="206" r="4.5" stroke="#ef4444"/>
+            <!-- Right edge colorful overlapping rings -->
+            <circle cx="143" cy="10" r="6.5" stroke="#8b5cf6"/><circle cx="137" cy="18" r="4.2" stroke="#22c55e"/><circle cx="144" cy="26" r="5.5" stroke="#f59e0b"/>
+            <circle cx="138" cy="36" r="6" stroke="#ec4899"/><circle cx="144" cy="46" r="4.8" stroke="#06b6d4"/><circle cx="137" cy="55" r="5.2" stroke="#6366f1"/>
+            <circle cx="143" cy="66" r="7" stroke="#14b8a6"/><circle cx="138" cy="76" r="4.5" stroke="#ef4444"/><circle cx="144" cy="86" r="5.8" stroke="#a855f7"/>
+            <circle cx="137" cy="97" r="6.2" stroke="#22c55e"/><circle cx="144" cy="107" r="4.5" stroke="#f97316"/><circle cx="138" cy="118" r="6.5" stroke="#3b82f6"/>
+            <circle cx="144" cy="128" r="5" stroke="#ec4899"/><circle cx="137" cy="139" r="5.5" stroke="#eab308"/><circle cx="143" cy="149" r="6.5" stroke="#14b8a6"/>
+            <circle cx="138" cy="160" r="4.8" stroke="#8b5cf6"/><circle cx="144" cy="170" r="6" stroke="#22c55e"/><circle cx="137" cy="181" r="5.5" stroke="#ec4899"/>
+            <circle cx="143" cy="192" r="6.8" stroke="#06b6d4"/><circle cx="138" cy="202" r="5" stroke="#f59e0b"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'rose-gold-botanical',
+        name: 'Rose Gold Frame',
+        svg: `<svg viewBox="0 0 148 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="5.5" y="5.5" width="137" height="199" rx="2" fill="none" stroke="#b77b6f" stroke-width="0.9"/>
+          <rect x="8" y="8" width="132" height="194" rx="1" fill="none" stroke="#b77b6f" stroke-width="0.4" opacity="0.75"/>
+          <g fill="none" stroke="#b77b6f" stroke-width="0.8" stroke-linecap="round">
+            <!-- Top-left sprig -->
+            <path d="M 6 24 C 10 14 16 9 28 6"/>
+            <path d="M 11 16 C 9 11 12 8 15 12 Z" fill="#e5b9ae" fill-opacity="0.5"/>
+            <path d="M 18 10 C 20 6 25 6 24 10 Z" fill="#e5b9ae" fill-opacity="0.5"/>
+            <circle cx="11" cy="11" r="1.4" fill="#b77b6f"/>
+            <!-- Top-right sprig -->
+            <path d="M 142 24 C 138 14 132 9 120 6"/>
+            <path d="M 137 16 C 139 11 136 8 133 12 Z" fill="#e5b9ae" fill-opacity="0.5"/>
+            <path d="M 130 10 C 128 6 123 6 124 10 Z" fill="#e5b9ae" fill-opacity="0.5"/>
+            <circle cx="137" cy="11" r="1.4" fill="#b77b6f"/>
+            <!-- Bottom-left sprig -->
+            <path d="M 6 186 C 10 196 16 201 28 204"/>
+            <path d="M 11 194 C 9 199 12 202 15 198 Z" fill="#e5b9ae" fill-opacity="0.5"/>
+            <path d="M 18 200 C 20 204 25 204 24 200 Z" fill="#e5b9ae" fill-opacity="0.5"/>
+            <circle cx="11" cy="199" r="1.4" fill="#b77b6f"/>
+            <!-- Bottom-right sprig -->
+            <path d="M 142 186 C 138 196 132 201 120 204"/>
+            <path d="M 137 194 C 139 199 136 202 133 198 Z" fill="#e5b9ae" fill-opacity="0.5"/>
+            <path d="M 130 200 C 128 204 123 204 124 200 Z" fill="#e5b9ae" fill-opacity="0.5"/>
+            <circle cx="137" cy="199" r="1.4" fill="#b77b6f"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'sakura-blossoms',
+        name: 'Cherry Blossoms',
+        svg: `<svg viewBox="0 0 148 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <g fill="none" stroke="#5b3742" stroke-width="1.2" stroke-linecap="round">
+            <path d="M 148 10 C 132 12 118 10 100 18 C 92 21 86 20 80 16"/>
+            <path d="M 132 12 C 138 24 142 36 144 50"/>
+            <path d="M 0 198 C 18 196 34 198 52 190 C 60 187 66 189 72 193"/>
+            <path d="M 16 196 C 10 184 6 172 5 158"/>
+          </g>
+          <g fill="#f9a8d4" stroke="#db2777" stroke-width="0.35">
+            <g transform="translate(132,12)"><circle cx="0" cy="-3.5" r="2.8"/><circle cx="3.3" cy="-1.1" r="2.8"/><circle cx="2.1" cy="2.8" r="2.8"/><circle cx="-2.1" cy="2.8" r="2.8"/><circle cx="-3.3" cy="-1.1" r="2.8"/><circle cx="0" cy="0" r="1.4" fill="#fef08a"/></g>
+            <g transform="translate(110,14) scale(0.85)"><circle cx="0" cy="-3.5" r="2.8"/><circle cx="3.3" cy="-1.1" r="2.8"/><circle cx="2.1" cy="2.8" r="2.8"/><circle cx="-2.1" cy="2.8" r="2.8"/><circle cx="-3.3" cy="-1.1" r="2.8"/><circle cx="0" cy="0" r="1.4" fill="#fef08a"/></g>
+            <g transform="translate(140,34) scale(0.8)"><circle cx="0" cy="-3.5" r="2.8"/><circle cx="3.3" cy="-1.1" r="2.8"/><circle cx="2.1" cy="2.8" r="2.8"/><circle cx="-2.1" cy="2.8" r="2.8"/><circle cx="-3.3" cy="-1.1" r="2.8"/><circle cx="0" cy="0" r="1.4" fill="#fef08a"/></g>
+            <g transform="translate(92,19) scale(0.68)"><circle cx="0" cy="-3.5" r="2.8"/><circle cx="3.3" cy="-1.1" r="2.8"/><circle cx="2.1" cy="2.8" r="2.8"/><circle cx="-2.1" cy="2.8" r="2.8"/><circle cx="-3.3" cy="-1.1" r="2.8"/><circle cx="0" cy="0" r="1.4" fill="#fef08a"/></g>
+            <g transform="translate(16,196)"><circle cx="0" cy="-3.5" r="2.8"/><circle cx="3.3" cy="-1.1" r="2.8"/><circle cx="2.1" cy="2.8" r="2.8"/><circle cx="-2.1" cy="2.8" r="2.8"/><circle cx="-3.3" cy="-1.1" r="2.8"/><circle cx="0" cy="0" r="1.4" fill="#fef08a"/></g>
+            <g transform="translate(38,194) scale(0.85)"><circle cx="0" cy="-3.5" r="2.8"/><circle cx="3.3" cy="-1.1" r="2.8"/><circle cx="2.1" cy="2.8" r="2.8"/><circle cx="-2.1" cy="2.8" r="2.8"/><circle cx="-3.3" cy="-1.1" r="2.8"/><circle cx="0" cy="0" r="1.4" fill="#fef08a"/></g>
+            <g transform="translate(8,174) scale(0.8)"><circle cx="0" cy="-3.5" r="2.8"/><circle cx="3.3" cy="-1.1" r="2.8"/><circle cx="2.1" cy="2.8" r="2.8"/><circle cx="-2.1" cy="2.8" r="2.8"/><circle cx="-3.3" cy="-1.1" r="2.8"/><circle cx="0" cy="0" r="1.4" fill="#fef08a"/></g>
+          </g>
+          <!-- Floating sakura petals along margins -->
+          <g fill="#f472b6" opacity="0.55">
+            <ellipse cx="141" cy="72" rx="1.6" ry="3.2" transform="rotate(28 141 72)"/>
+            <ellipse cx="143" cy="116" rx="1.5" ry="2.8" transform="rotate(-18 143 116)"/>
+            <ellipse cx="140" cy="162" rx="1.6" ry="3" transform="rotate(40 140 162)"/>
+            <ellipse cx="6" cy="48" rx="1.6" ry="3" transform="rotate(-30 6 48)"/>
+            <ellipse cx="5" cy="102" rx="1.5" ry="2.8" transform="rotate(22 5 102)"/>
+            <ellipse cx="7" cy="138" rx="1.6" ry="3.1" transform="rotate(-14 7 138)"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'wildflower-meadow',
+        name: 'Wildflowers',
+        svg: `<svg viewBox="0 0 148 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="6" width="136" height="198" fill="none" stroke="#6b8e78" stroke-width="0.6" opacity="0.65"/>
+          <!-- Bottom meadow stems -->
+          <g fill="none" stroke="#52796f" stroke-width="0.85" stroke-linecap="round">
+            <path d="M 14 210 C 13 196 11 186 10 176"/>
+            <path d="M 24 210 C 26 198 28 190 30 182"/>
+            <path d="M 38 210 C 37 200 38 194 40 188"/>
+            <path d="M 110 210 C 111 200 109 193 107 186"/>
+            <path d="M 124 210 C 122 198 120 190 118 182"/>
+            <path d="M 136 210 C 137 196 139 186 140 175"/>
+          </g>
+          <!-- Wildflower blossoms -->
+          <g opacity="0.88">
+            <circle cx="10" cy="174" r="3.4" fill="#e07a5f"/><circle cx="10" cy="174" r="1.2" fill="#f2cc8f"/>
+            <circle cx="30" cy="180" r="2.8" fill="#f2cc8f"/><circle cx="30" cy="180" r="1" fill="#81b29a"/>
+            <circle cx="40" cy="186" r="2.6" fill="#6b9ac4"/><circle cx="40" cy="186" r="0.9" fill="#fff"/>
+            <circle cx="107" cy="185" r="2.6" fill="#6b9ac4"/><circle cx="107" cy="185" r="0.9" fill="#fff"/>
+            <circle cx="118" cy="180" r="3" fill="#f2cc8f"/><circle cx="118" cy="180" r="1" fill="#e07a5f"/>
+            <circle cx="140" cy="173" r="3.5" fill="#e07a5f"/><circle cx="140" cy="173" r="1.2" fill="#f2cc8f"/>
+            <!-- Top corner sprigs -->
+            <path d="M 6 6 C 14 10 20 12 28 10" fill="none" stroke="#52796f" stroke-width="0.8"/>
+            <circle cx="16" cy="10" r="2.2" fill="#f2cc8f"/><circle cx="24" cy="10" r="1.8" fill="#e07a5f"/>
+            <path d="M 142 6 C 134 10 128 12 120 10" fill="none" stroke="#52796f" stroke-width="0.8"/>
+            <circle cx="132" cy="10" r="2.2" fill="#f2cc8f"/><circle cx="124" cy="10" r="1.8" fill="#e07a5f"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'celestial-gold',
+        name: 'Celestial Gold',
+        svg: `<svg viewBox="0 0 148 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6" y="6" width="136" height="198" fill="none" stroke="#c59d43" stroke-width="0.7" opacity="0.8"/>
+          <g fill="#c59d43" opacity="0.88">
+            <!-- Top-left crescent moon -->
+            <path d="M 14 10 A 5.5 5.5 0 1 0 14 21 A 4.2 4.2 0 1 1 14 10 Z"/>
+            <!-- Bottom-right crescent moon -->
+            <path d="M 134 189 A 5.5 5.5 0 1 1 134 200 A 4.2 4.2 0 1 0 134 189 Z"/>
+            <!-- 4-point stars -->
+            <path d="M 134 11 L 135.2 14.3 L 138.5 15.5 L 135.2 16.7 L 134 20 L 132.8 16.7 L 129.5 15.5 L 132.8 14.3 Z"/>
+            <path d="M 14 190 L 15.2 193.3 L 18.5 194.5 L 15.2 195.7 L 14 199 L 12.8 195.7 L 9.5 194.5 L 12.8 193.3 Z"/>
+            <path d="M 74 4 L 74.8 6.2 L 77 7 L 74.8 7.8 L 74 10 L 73.2 7.8 L 71 7 L 73.2 6.2 Z"/>
+            <path d="M 74 200 L 74.8 202.2 L 77 203 L 74.8 203.8 L 74 206 L 73.2 203.8 L 71 203 L 73.2 202.2 Z"/>
+            <!-- Tiny constellation dots along sides -->
+            <circle cx="6" cy="54" r="1.2"/><circle cx="6" cy="105" r="1.6"/><circle cx="6" cy="156" r="1.2"/>
+            <circle cx="142" cy="54" r="1.2"/><circle cx="142" cy="105" r="1.6"/><circle cx="142" cy="156" r="1.2"/>
+            <circle cx="24" cy="14" r="0.9"/><circle cx="124" cy="196" r="0.9"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'vintage-filigree',
+        name: 'Vintage Book',
+        svg: `<svg viewBox="0 0 148 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="5" y="5" width="138" height="200" fill="none" stroke="#8c6d46" stroke-width="1.1"/>
+          <rect x="7.8" y="7.8" width="132.4" height="194.4" fill="none" stroke="#8c6d46" stroke-width="0.45"/>
+          <g fill="none" stroke="#8c6d46" stroke-width="0.85" stroke-linecap="round">
+            <path d="M 8 22 C 8 12 12 8 22 8 M 8 15 C 12 15 15 12 15 8"/>
+            <path d="M 140 22 C 140 12 136 8 126 8 M 140 15 C 136 15 133 12 133 8"/>
+            <path d="M 8 188 C 8 198 12 202 22 202 M 8 195 C 12 195 15 198 15 202"/>
+            <path d="M 140 188 C 140 198 136 202 126 202 M 140 195 C 136 195 133 198 133 202"/>
+          </g>
+          <g fill="#8c6d46">
+            <circle cx="11.5" cy="11.5" r="1.2"/><circle cx="136.5" cy="11.5" r="1.2"/>
+            <circle cx="11.5" cy="198.5" r="1.2"/><circle cx="136.5" cy="198.5" r="1.2"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'art-deco-frame',
+        name: 'Art Deco',
+        svg: `<svg viewBox="0 0 148 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <g fill="none" stroke="#a67c52" stroke-width="0.9">
+            <path d="M 16 5 L 132 5 L 132 10 L 138 10 L 138 16 L 143 16 L 143 194 L 138 194 L 138 200 L 132 200 L 132 205 L 16 205 L 16 200 L 10 200 L 10 194 L 5 194 L 5 16 L 10 16 L 10 10 L 16 10 Z"/>
+            <rect x="8.5" y="8.5" width="131" height="193" stroke-width="0.4" opacity="0.7"/>
+          </g>
+        </svg>`
+      },
+      {
+        id: 'pastel-hearts',
+        name: 'Soft Hearts',
+        svg: `<svg viewBox="0 0 148 210" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="6.5" y="6.5" width="135" height="197" rx="4" fill="none" stroke="#f472b6" stroke-width="0.7" stroke-dasharray="3 3" opacity="0.7"/>
+          <g fill="#ec4899" opacity="0.58">
+            <path d="M 11 11 C 11 9.5 13 9.5 13 11 C 13 12.5 11 14 11 14 C 11 14 9 12.5 9 11 C 9 9.5 11 9.5 11 11 Z"/>
+            <path d="M 137 11 C 137 9.5 139 9.5 139 11 C 139 12.5 137 14 137 14 C 137 14 135 12.5 135 11 C 135 9.5 137 9.5 137 11 Z"/>
+            <path d="M 11 198 C 11 196.5 13 196.5 13 198 C 13 199.5 11 201 11 201 C 11 201 9 199.5 9 198 C 9 196.5 11 196.5 11 198 Z"/>
+            <path d="M 137 198 C 137 196.5 139 196.5 139 198 C 139 199.5 137 201 137 201 C 137 201 135 199.5 135 198 C 135 196.5 137 196.5 137 198 Z"/>
+            <path d="M 6.5 72 C 6.5 70.8 8 70.8 8 72 C 8 73.2 6.5 74.4 6.5 74.4 C 6.5 74.4 5 73.2 5 72 C 5 70.8 6.5 70.8 6.5 72 Z"/>
+            <path d="M 6.5 138 C 6.5 136.8 8 136.8 8 138 C 8 139.2 6.5 140.4 6.5 140.4 C 6.5 140.4 5 139.2 5 138 C 5 136.8 6.5 136.8 6.5 138 Z"/>
+            <path d="M 141.5 72 C 141.5 70.8 143 70.8 143 72 C 143 73.2 141.5 74.4 141.5 74.4 C 141.5 74.4 140 73.2 140 72 C 140 70.8 141.5 70.8 141.5 72 Z"/>
+            <path d="M 141.5 138 C 141.5 136.8 143 136.8 143 138 C 143 139.2 141.5 140.4 141.5 140.4 C 141.5 140.4 140 139.2 140 138 C 140 136.8 141.5 136.8 141.5 138 Z"/>
+          </g>
+        </svg>`
+      }
+    ];
+
+    function getFrameSvg(frameId) {
+      const f = FRAME_PATTERNS.find(x => x.id === frameId);
+      return f ? f.svg : '';
+    }
+
+    function applyPageSize(sizeKey) {
+      const spec = PAGE_SIZES[sizeKey] || PAGE_SIZES.a5;
+      state.design.pageSize = sizeKey;
+      document.documentElement.style.setProperty('--page-w', spec.w);
+      document.documentElement.style.setProperty('--page-h', spec.h);
+      const dynStyle = document.getElementById('dynamic-print-page');
+      if (dynStyle) {
+        dynStyle.textContent = `@page { size: ${spec.cssSize}; margin: 0; }`;
+      }
+    }
+
     /* ============================================================
        3. CHECK CLOUDFLARE R2 AVAILABILITY
        ============================================================ */
     async function checkCloudStatus() {
       const pill = document.getElementById('cloud-status');
       try {
-        const res = await fetch('/api/upload', { method: 'GET' });
+        const res = await fetch('/api/upload', { method: 'GET', cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (data.r2Bound) {
             state.r2Available = true;
             pill.textContent = 'Cloudflare R2 Ready';
             pill.className = 'cloud-pill ready';
-            return;
+            return true;
           }
+          state.r2Available = false;
+          pill.textContent = 'R2 Not Bound (Click to Retry)';
+          pill.className = 'cloud-pill error';
+          return false;
         }
       } catch (e) {}
       state.r2Available = false;
-      pill.textContent = 'Local Mode (Manual QR)';
+      pill.textContent = 'Local Mode (Click to Check R2)';
       pill.className = 'cloud-pill';
+      return false;
     }
 
     /* ============================================================
@@ -1075,8 +1567,11 @@
       state.spreadIndex = 0;
       paginateAndRender();
 
-      if (autoUpload && state.r2Available && state.design.autoUploadR2) {
-        await uploadAllMediaToR2();
+      if (autoUpload && state.design.autoUploadR2) {
+        if (!state.r2Available) await checkCloudStatus();
+        if (state.r2Available) {
+          await uploadAllMediaToR2();
+        }
       }
     }
 
@@ -1646,6 +2141,17 @@
     }
 
     async function uploadAllMediaToR2() {
+      if (!state.r2Available) {
+        await checkCloudStatus();
+      }
+      if (!state.r2Available) {
+        showBanner(
+          'Cloudflare R2 is not bound on this Worker. Add your r2_buckets binding (MEDIA_BUCKET) in wrangler.jsonc before running "npx wrangler deploy", or re-add MEDIA_BUCKET in Cloudflare Dashboard > Settings > Bindings.',
+          'err'
+        );
+        return { uploaded: 0, failed: 0, notBound: true };
+      }
+
       const toUploadKeys = [];
       const seen = new Set();
 
@@ -1666,41 +2172,73 @@
       pill.textContent = `Uploading 0/${toUploadKeys.length}...`;
       pill.className = 'cloud-pill uploading';
 
+      let completed = 0;
       let uploaded = 0;
       let failed = 0;
       let lastError = '';
+      let cursor = 0;
+      const usedNames = new Set();
 
-      for (let i = 0; i < toUploadKeys.length; i++) {
-        const key = toUploadKeys[i];
+      async function uploadOne(idx) {
+        const key = toUploadKeys[idx];
         const entry = state.mediaFiles[key];
-        const fname = entry.name || getBasename(key) || `media_${i + 1}.mp4`;
-
-        showProgress(
-          `Uploading ${entry.type === 'audio' ? 'voice note' : 'video'} ${i + 1} of ${toUploadKeys.length} to R2...`,
-          Math.round(((i + 1) / toUploadKeys.length) * 100)
-        );
-        pill.textContent = `Uploading ${i + 1}/${toUploadKeys.length}...`;
-
-        try {
-          const fd = new FormData();
-          fd.append('file', entry.blob, fname);
-          fd.append('bookId', state.bookId);
-          fd.append('mediaType', entry.type);
-
-          const res = await fetch('/api/upload', { method: 'POST', body: fd });
-          const data = await res.json().catch(() => ({}));
-          if (res.ok && data.url) {
-            entry.cloudUrl = data.url;
-            uploaded++;
-          } else {
-            failed++;
-            lastError = data.error || `HTTP ${res.status}`;
-          }
-        } catch (err) {
-          failed++;
-          lastError = err.message || 'Network error';
+        let fname = entry.name || getBasename(key) || `media_${idx + 1}.mp4`;
+        if (usedNames.has(fname)) {
+          fname = `${idx + 1}_${fname}`;
         }
+        usedNames.add(fname);
+
+        let success = false;
+        let errText = '';
+        for (let attempt = 0; attempt < 3 && !success; attempt++) {
+          try {
+            const fd = new FormData();
+            fd.append('file', entry.blob, fname);
+            fd.append('bookId', state.bookId);
+            fd.append('mediaType', entry.type);
+
+            const res = await fetch('/api/upload', { method: 'POST', body: fd });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.url) {
+              entry.cloudUrl = data.url;
+              success = true;
+            } else {
+              errText = data.error || `HTTP ${res.status}`;
+              if (res.status >= 400 && res.status < 500) break; // Don't retry client errors
+            }
+          } catch (err) {
+            errText = err.message || 'Network error';
+          }
+          if (!success && attempt < 2) {
+            await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+          }
+        }
+
+        if (success) {
+          uploaded++;
+        } else {
+          failed++;
+          lastError = errText;
+        }
+        completed++;
+        showProgress(
+          `Uploading videos & voice notes (${completed}/${toUploadKeys.length}) to R2...`,
+          Math.round((completed / toUploadKeys.length) * 100)
+        );
+        pill.textContent = `Uploading ${completed}/${toUploadKeys.length}...`;
       }
+
+      const CONCURRENCY = Math.min(4, toUploadKeys.length);
+      const workers = [];
+      for (let w = 0; w < CONCURRENCY; w++) {
+        workers.push((async () => {
+          while (cursor < toUploadKeys.length) {
+            const nextIdx = cursor++;
+            await uploadOne(nextIdx);
+          }
+        })());
+      }
+      await Promise.all(workers);
 
       hideProgress();
 
@@ -1740,8 +2278,12 @@
        ============================================================ */
     function getFilteredMessages() {
       const shareMode = state.design.shareMode;
+      const hideUnavail = state.design.hideUnavailableAtt;
       return state.messages.filter(m => {
         if (m.hidden) return false;
+        if (hideUnavail && m.shareType === 'attachment' && !m.shareUrl && !m.text && !m.mediaType) {
+          return false;
+        }
         if (shareMode === 'hide' && (m.shareUrl || m.shareType) && !m.text && !m.mediaType) {
           return false;
         }
@@ -1889,9 +2431,27 @@
           const pending = document.createElement('div');
           pending.className = 'qr-pending';
           const hasLocalBlob = Boolean(getMediaEntry(m));
-          pending.textContent = hasLocalBlob
-            ? `${m.mediaType === 'audio' ? '🎤 Voice Note' : '🎬 Video Clip'} — ${state.r2Available ? 'Upload to R2 to activate QR' : 'Deploy with R2 or set Base URL for QR'}`
-            : `${m.mediaType === 'audio' ? '🎤 Voice Note' : '🎬 Video Clip'} (${m.mediaName || 'missing file'} — import full .zip to enable QR)`;
+          const baseLabel = document.createElement('span');
+          baseLabel.textContent = m.mediaType === 'audio' ? '🎤 Voice Note' : '🎬 Video Clip';
+          pending.appendChild(baseLabel);
+
+          if (interactive) {
+            const hint = document.createElement('span');
+            hint.className = 'qr-pending-hint';
+            hint.textContent = hasLocalBlob
+              ? (state.r2Available ? '• Pending R2 upload' : '• R2 not bound')
+              : `• Missing file (${m.mediaName || 'import full .zip'})`;
+            pending.appendChild(hint);
+
+            if (hasLocalBlob) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'qr-pending-action';
+              btn.textContent = state.r2Available ? 'Upload to R2' : 'Check R2';
+              btn.onclick = () => uploadAllMediaToR2();
+              pending.appendChild(btn);
+            }
+          }
           bubble.appendChild(pending);
         }
       }
@@ -1952,7 +2512,7 @@
       sandbox.innerHTML = '';
 
       const page = document.createElement('div');
-      page.className = 'a5-page';
+      page.className = `a5-page ${state.design.frameId !== 'none' ? 'has-frame' : ''}`;
       const content = document.createElement('div');
       content.className = 'page-content-layer';
       const grid = document.createElement('div');
@@ -2061,8 +2621,9 @@
     }
 
     function buildPageElement(pageCols, pageNum, extraClass = '', interactive = true) {
+      const hasFrame = state.design.frameId && state.design.frameId !== 'none';
       const page = document.createElement('div');
-      page.className = `a5-page ${extraClass}`;
+      page.className = `a5-page ${hasFrame ? 'has-frame' : ''} ${extraClass}`;
 
       const bgLayer = document.createElement('div');
       bgLayer.className = 'page-bg-layer';
@@ -2071,6 +2632,12 @@
       const washLayer = document.createElement('div');
       washLayer.className = 'page-wash-layer';
       washLayer.style.background = `rgba(255,255,255,${state.design.wash / 100})`;
+
+      const frameLayer = document.createElement('div');
+      frameLayer.className = 'page-frame-layer';
+      if (hasFrame) {
+        frameLayer.innerHTML = getFrameSvg(state.design.frameId);
+      }
 
       const content = document.createElement('div');
       content.className = 'page-content-layer';
@@ -2100,6 +2667,7 @@
 
       page.appendChild(bgLayer);
       page.appendChild(washLayer);
+      if (hasFrame) page.appendChild(frameLayer);
       page.appendChild(content);
       page.appendChild(footer);
       return page;
@@ -2180,6 +2748,14 @@
         `${mediaMsgs.length} videos/voice notes (${uploadedCount} with active QR) • ${shareCount} shared Reels/Posts`;
     }
 
+    function renderDedicationFrame() {
+      const layer = document.getElementById('dedication-frame-layer');
+      if (!layer) return;
+      layer.innerHTML = (state.design.applyFrameDedication && state.design.frameId !== 'none')
+        ? getFrameSvg(state.design.frameId)
+        : '';
+    }
+
     function initGalleries() {
       const bgGrid = document.getElementById('bg-grid');
       BG_PRESETS.forEach((b, i) => {
@@ -2198,6 +2774,30 @@
         bgGrid.appendChild(el);
       });
 
+      // Decorative Edge / Margin Patterns for Inner Pages
+      const frameGrid = document.getElementById('page-frame-grid');
+      FRAME_PATTERNS.forEach(f => {
+        const el = document.createElement('div');
+        el.className = `frame-swatch ${f.id === state.design.frameId ? 'selected' : ''}`;
+        el.title = f.name;
+        if (f.svg) {
+          el.innerHTML = f.svg;
+        }
+        const lbl = document.createElement('span');
+        lbl.className = 'frame-swatch-label';
+        lbl.textContent = f.name;
+        el.appendChild(lbl);
+        el.onclick = () => {
+          state.design.frameId = f.id;
+          frameGrid.querySelectorAll('.frame-swatch').forEach(s => s.classList.remove('selected'));
+          el.classList.add('selected');
+          renderDedicationFrame();
+          paginateAndRender();
+        };
+        frameGrid.appendChild(el);
+      });
+
+      // Cover Background Presets
       const coverStrip = document.getElementById('cover-strip');
       COVER_PRESETS.forEach((c, i) => {
         const el = document.createElement('div');
@@ -2205,6 +2805,7 @@
         el.style.background = c.bg;
         el.onclick = () => {
           state.cover.preset = i;
+          state.cover.bgUrl = '';
           state.cover.textColor = c.text;
           document.getElementById('cover-text-color').value = c.text;
           coverStrip.querySelectorAll('.cover-thumb').forEach(s => s.classList.remove('selected'));
@@ -2213,14 +2814,58 @@
         };
         coverStrip.appendChild(el);
       });
+
+      // Cover Decorative Edge / Margin Patterns
+      const coverFrameStrip = document.getElementById('cover-frame-strip');
+      FRAME_PATTERNS.forEach(f => {
+        const el = document.createElement('div');
+        el.className = `cover-thumb ${f.id === state.cover.frameId ? 'selected' : ''}`;
+        el.title = f.name;
+        if (f.svg) {
+          el.innerHTML = f.svg;
+        } else {
+          el.style.display = 'grid';
+          el.style.placeItems = 'center';
+          el.style.fontSize = '10px';
+          el.style.fontWeight = '700';
+          el.style.color = '#666';
+          el.textContent = 'None';
+        }
+        el.onclick = () => {
+          state.cover.frameId = f.id;
+          coverFrameStrip.querySelectorAll('.cover-thumb').forEach(s => s.classList.remove('selected'));
+          el.classList.add('selected');
+          renderCover();
+        };
+        coverFrameStrip.appendChild(el);
+      });
+
       renderCover();
+      renderDedicationFrame();
     }
 
     function renderCover() {
       const el = document.getElementById('cover-preview');
       const preset = COVER_PRESETS[state.cover.preset];
-      el.style.background = preset.bg;
+      if (state.cover.bgUrl) {
+        el.style.background = '';
+        el.style.backgroundImage = `url(${state.cover.bgUrl})`;
+        el.style.backgroundSize = 'cover';
+        el.style.backgroundPosition = 'center';
+      } else {
+        el.style.backgroundImage = '';
+        el.style.background = preset.bg;
+      }
       el.style.color = state.cover.textColor;
+
+      const overlay = document.getElementById('cover-overlay');
+      overlay.style.background = state.cover.wash > 0
+        ? `rgba(255,255,255,${state.cover.wash / 100})`
+        : 'transparent';
+
+      const frameLayer = document.getElementById('cover-frame-layer');
+      frameLayer.innerHTML = state.cover.frameId !== 'none' ? getFrameSvg(state.cover.frameId) : '';
+
       const img = document.getElementById('cover-photo-img');
       if (state.cover.photoUrl) {
         img.src = state.cover.photoUrl;
@@ -2231,21 +2876,44 @@
     }
 
     /* ============================================================
-       9. PRINT / SAVE A5 PDF & MEDIA PACK EXPORT
+       9. PRINT / SAVE FULL-BLEED PDF & MEDIA PACK EXPORT
        ============================================================ */
     async function printBook() {
-      if (state.r2Available && state.design.autoUploadR2) {
-        await uploadAllMediaToR2();
+      if (state.design.autoUploadR2) {
+        if (!state.r2Available) await checkCloudStatus();
+        if (state.r2Available) {
+          await uploadAllMediaToR2();
+        }
       }
       const container = document.getElementById('print-container');
       container.innerHTML = '';
 
-      // 1. Cover (clean static print elements, no <input> artifacts or duplicate IDs)
+      // 1. Cover (full-bleed background + wash + optional decorative edge pattern)
       const coverPage = document.createElement('div');
       coverPage.className = 'a5-page cover-canvas';
       const coverPreset = COVER_PRESETS[state.cover.preset];
-      coverPage.style.background = coverPreset.bg;
+      if (state.cover.bgUrl) {
+        coverPage.style.backgroundImage = `url(${state.cover.bgUrl})`;
+        coverPage.style.backgroundSize = 'cover';
+        coverPage.style.backgroundPosition = 'center';
+      } else {
+        coverPage.style.background = coverPreset.bg;
+      }
       coverPage.style.color = state.cover.textColor;
+
+      if (state.cover.wash > 0) {
+        const covOverlay = document.createElement('div');
+        covOverlay.className = 'cover-overlay';
+        covOverlay.style.background = `rgba(255,255,255,${state.cover.wash / 100})`;
+        coverPage.appendChild(covOverlay);
+      }
+
+      if (state.cover.frameId && state.cover.frameId !== 'none') {
+        const covFrame = document.createElement('div');
+        covFrame.className = 'cover-frame-layer';
+        covFrame.innerHTML = getFrameSvg(state.cover.frameId);
+        coverPage.appendChild(covFrame);
+      }
 
       const coverInner = document.createElement('div');
       coverInner.className = 'cover-inner';
@@ -2271,12 +2939,22 @@
       coverPage.appendChild(coverInner);
       container.appendChild(coverPage);
 
+      const dedFrameSvg = (state.design.applyFrameDedication && state.design.frameId !== 'none')
+        ? getFrameSvg(state.design.frameId)
+        : '';
+
       // 2. Dedication
       const dedPage = document.createElement('div');
       dedPage.className = 'a5-page';
       dedPage.style.padding = '18mm';
+      if (dedFrameSvg) {
+        const fl = document.createElement('div');
+        fl.className = 'page-frame-layer';
+        fl.innerHTML = dedFrameSvg;
+        dedPage.appendChild(fl);
+      }
       const dedBody = document.createElement('div');
-      dedBody.style.cssText = 'white-space:pre-wrap; font-family:var(--book-font); font-size:11pt; line-height:1.7;';
+      dedBody.style.cssText = 'position:relative; z-index:3; white-space:pre-wrap; font-family:var(--book-font); font-size:11pt; line-height:1.7;';
       dedBody.textContent = document.getElementById('dedication-text').value;
       dedPage.appendChild(dedBody);
       container.appendChild(dedPage);
@@ -2291,8 +2969,14 @@
         const extra = document.createElement('div');
         extra.className = `a5-page ${state.dedication.extraStyle === 'blank' ? '' : state.dedication.extraStyle}`;
         extra.style.padding = '18mm';
+        if (dedFrameSvg) {
+          const fl = document.createElement('div');
+          fl.className = 'page-frame-layer';
+          fl.innerHTML = dedFrameSvg;
+          extra.appendChild(fl);
+        }
         const extraBody = document.createElement('div');
-        extraBody.style.cssText = 'white-space:pre-wrap; font-family:var(--book-font); font-size:11pt; line-height:1.7;';
+        extraBody.style.cssText = 'position:relative; z-index:3; white-space:pre-wrap; font-family:var(--book-font); font-size:11pt; line-height:1.7;';
         extraBody.textContent = document.getElementById('extra-page-text').value;
         extra.appendChild(extraBody);
         container.appendChild(extra);
@@ -2304,6 +2988,7 @@
         imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = res; img.onerror = res; }))
       );
 
+      showBanner('Print Tip: Choose "Save as PDF", set Margins to "None", and enable "Background graphics" for edge-to-edge full-bleed pages.', 'info');
       window.print();
     }
 
@@ -2398,9 +3083,30 @@
       paginateAndRender();
     };
 
+    document.getElementById('cloud-status').onclick = async () => {
+      const ok = await checkCloudStatus();
+      if (ok) {
+        await uploadAllMediaToR2();
+      } else {
+        showBanner(
+          'R2 is not bound on this deployment. Uncomment r2_buckets in wrangler.jsonc with your bucket name before running "npx wrangler deploy", or re-add MEDIA_BUCKET in Cloudflare Dashboard > Settings > Bindings.',
+          'err'
+        );
+      }
+    };
+
     document.getElementById('custom-bg-input').onchange = e => {
       const f = e.target.files[0];
       if (f) { state.design.customBgUrl = URL.createObjectURL(f); renderSpread(); }
+    };
+    document.getElementById('btn-clear-custom-bg').onclick = () => {
+      state.design.customBgUrl = '';
+      document.getElementById('custom-bg-input').value = '';
+      renderSpread();
+    };
+    document.getElementById('apply-frame-dedication').onchange = e => {
+      state.design.applyFrameDedication = e.target.checked;
+      renderDedicationFrame();
     };
     document.getElementById('wash-slider').oninput = e => {
       state.design.wash = Number(e.target.value);
@@ -2426,20 +3132,24 @@
       state.design.bubbleStyle = e.target.value;
       paginateAndRender();
     };
+    document.getElementById('page-size-select').onchange = e => {
+      applyPageSize(e.target.value);
+      paginateAndRender();
+    };
     document.getElementById('share-mode-select').onchange = e => {
       state.design.shareMode = e.target.value;
+      paginateAndRender();
+    };
+    document.getElementById('hide-unavailable-att').onchange = e => {
+      state.design.hideUnavailableAtt = e.target.checked;
       paginateAndRender();
     };
 
     document.getElementById('auto-upload-r2').onchange = e => { state.design.autoUploadR2 = e.target.checked; };
     document.getElementById('base-media-url').oninput = e => { state.design.baseMediaUrl = e.target.value; updateMediaCountUI(); paginateAndRender(); };
     document.getElementById('btn-upload-all-r2').onclick = async () => {
-      if (!state.r2Available) {
-        showBanner('Cloudflare R2 is not bound here. Deploy to Cloudflare Workers and bind MEDIA_BUCKET (Settings > Bindings > R2 bucket) to enable automatic cloud storage.', 'warn');
-        return;
-      }
       const result = await uploadAllMediaToR2();
-      if (result.uploaded === 0 && result.failed === 0) {
+      if (!result.notBound && result.uploaded === 0 && result.failed === 0) {
         const mediaCount = state.messages.filter(m => m.mediaType === 'video' || m.mediaType === 'audio').length;
         showBanner(
           mediaCount
@@ -2475,7 +3185,21 @@
       const f = e.target.files[0];
       if (f) { state.cover.photoUrl = URL.createObjectURL(f); renderCover(); }
     };
-    document.getElementById('btn-clear-cover-photo').onclick = () => { state.cover.photoUrl = ''; renderCover(); };
+    document.getElementById('cover-bg-input').onchange = e => {
+      const f = e.target.files[0];
+      if (f) { state.cover.bgUrl = URL.createObjectURL(f); renderCover(); }
+    };
+    document.getElementById('cover-wash-slider').oninput = e => {
+      state.cover.wash = Number(e.target.value);
+      renderCover();
+    };
+    document.getElementById('btn-clear-cover-photo').onclick = () => {
+      state.cover.photoUrl = '';
+      state.cover.bgUrl = '';
+      document.getElementById('cover-photo-input').value = '';
+      document.getElementById('cover-bg-input').value = '';
+      renderCover();
+    };
     document.getElementById('cover-text-color').oninput = e => { state.cover.textColor = e.target.value; renderCover(); };
 
     document.querySelectorAll('[data-ded]').forEach(btn => {

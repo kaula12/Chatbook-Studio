@@ -40,10 +40,30 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
+function getR2Bucket(env) {
+  if (!env) return null;
+  if (env.MEDIA_BUCKET) return env.MEDIA_BUCKET;
+  for (const [k, v] of Object.entries(env)) {
+    if (
+      k !== "ASSETS" &&
+      v &&
+      typeof v.put === "function" &&
+      typeof v.get === "function" &&
+      typeof v.head === "function"
+    ) {
+      return v;
+    }
+  }
+  return null;
+}
+
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8" }
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
+    }
   });
 }
 
@@ -120,22 +140,23 @@ function renderPlayerHtml({ title, mediaUrl, isAudio }) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const bucket = getR2Bucket(env);
 
     // 1. Health check & Upload endpoint: /api/upload
     if (url.pathname === "/api/upload") {
       if (request.method === "GET") {
         return jsonResponse({
           status: "ok",
-          r2Bound: Boolean(env.MEDIA_BUCKET)
+          r2Bound: Boolean(bucket)
         });
       }
 
       if (request.method === "POST") {
-        if (!env.MEDIA_BUCKET) {
+        if (!bucket) {
           return jsonResponse(
             {
               error:
-                "R2 bucket not bound. In Cloudflare Workers, go to Settings > Bindings > Add > R2 bucket with Variable name: MEDIA_BUCKET."
+                "R2 bucket not bound. Add r2_buckets to wrangler.jsonc (with binding: MEDIA_BUCKET and your bucket_name) before running wrangler deploy, or bind MEDIA_BUCKET in Cloudflare Dashboard."
             },
             500
           );
@@ -177,11 +198,11 @@ export default {
             const fixed = new FixedLengthStream(file.size);
             await Promise.all([
               file.stream().pipeTo(fixed.writable),
-              env.MEDIA_BUCKET.put(key, fixed.readable, putOptions)
+              bucket.put(key, fixed.readable, putOptions)
             ]);
           } else {
             const body = await file.arrayBuffer();
-            await env.MEDIA_BUCKET.put(key, body, putOptions);
+            await bucket.put(key, body, putOptions);
           }
 
           const encodedKey = key
@@ -213,7 +234,7 @@ export default {
 
     // 2. Mobile-friendly QR playback page: /play/<bookId>/<filename>
     if (url.pathname.startsWith("/play/")) {
-      if (!env.MEDIA_BUCKET) {
+      if (!bucket) {
         return new Response("R2 bucket (MEDIA_BUCKET) is not bound.", { status: 500 });
       }
 
@@ -228,7 +249,7 @@ export default {
         return new Response("Missing media key.", { status: 400 });
       }
 
-      const head = await env.MEDIA_BUCKET.head(key);
+      const head = await bucket.head(key);
       if (!head) {
         return new Response("Media not found.", { status: 404 });
       }
@@ -262,7 +283,7 @@ export default {
 
     // 3. Media streaming endpoint: /media/<bookId>/<filename>
     if (url.pathname.startsWith("/media/")) {
-      if (!env.MEDIA_BUCKET) {
+      if (!bucket) {
         return new Response("R2 bucket (MEDIA_BUCKET) is not bound.", {
           status: 500
         });
@@ -281,7 +302,7 @@ export default {
       const filename = key.split("/").pop() || "media.bin";
 
       if (request.method === "HEAD") {
-        const head = await env.MEDIA_BUCKET.head(key);
+        const head = await bucket.head(key);
         if (!head) {
           return new Response(null, { status: 404 });
         }
@@ -299,8 +320,8 @@ export default {
 
       const rangeHeader = request.headers.get("range");
       const object = rangeHeader
-        ? await env.MEDIA_BUCKET.get(key, { range: request.headers })
-        : await env.MEDIA_BUCKET.get(key);
+        ? await bucket.get(key, { range: request.headers })
+        : await bucket.get(key);
 
       if (!object) {
         return new Response("Media not found.", { status: 404 });
