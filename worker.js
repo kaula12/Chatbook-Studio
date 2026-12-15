@@ -7,13 +7,18 @@ const ALLOWED_MEDIA_MIME_BY_EXT = {
   m4v: "video/mp4",
   mov: "video/quicktime",
   webm: "video/webm",
+  mkv: "video/x-matroska",
+  "3gp": "video/3gpp",
+  "3gpp": "video/3gpp",
   mp3: "audio/mpeg",
   m4a: "audio/mp4",
   ogg: "audio/ogg",
   oga: "audio/ogg",
   opus: "audio/opus",
   wav: "audio/wav",
-  aac: "audio/aac"
+  aac: "audio/aac",
+  amr: "audio/amr",
+  caf: "audio/x-caf"
 };
 
 const ALLOWED_IMAGE_MIME_BY_EXT = {
@@ -383,13 +388,13 @@ async function putUploadedFile(bucket, key, file, contentType, customMetadata) {
   }
   const body = await file.arrayBuffer();
   let lastErr;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
       await bucket.put(key, body, putOptions);
       return;
     } catch (err) {
       lastErr = err;
-      if (attempt < 2) await new Promise(r => setTimeout(r, 300 * (attempt + 1)));
+      if (attempt === 0) await new Promise(r => setTimeout(r, 300));
     }
   }
   throw lastErr;

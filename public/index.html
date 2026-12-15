@@ -3850,7 +3850,9 @@
         pill.textContent = `R2 Upload: ${failed} failed`;
         pill.className = 'cloud-pill error';
         showBanner(
-          `${failed} of ${toUploadKeys.length} video/voice note upload(s) failed (${lastError}). Click "Upload Videos & Voice Notes Now" in QR Codes & Cloud to retry.`,
+          appMode.mode === 'client'
+            ? `${failed} of ${toUploadKeys.length} video/voice note upload(s) failed (${lastError}). Click "Finish & Submit Book" when ready to retry automatically.`
+            : `${failed} of ${toUploadKeys.length} video/voice note upload(s) failed (${lastError}). Click "Upload Videos & Voice Notes Now" in QR Codes & Cloud to retry.`,
           'err'
         );
       } else {
