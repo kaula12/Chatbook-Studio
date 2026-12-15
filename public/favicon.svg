@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="ch-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#892898"/>
+      <stop offset="52%" stop-color="#6d1b7b"/>
+      <stop offset="100%" stop-color="#430c4d"/>
+    </linearGradient>
+    <linearGradient id="ch-gold" x1="32" y1="16" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde6a8"/>
+      <stop offset="100%" stop-color="#e5ad4d"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded Plum Tile -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#ch-bg)"/>
+  <rect x="3" y="3" width="58" height="58" rx="14" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+
+  <!-- Open Keepsake Book Pages -->
+  <path d="M12 20.5C12 18.8 13.4 17.5 15.1 17.6C21.2 18 27 19.6 31.2 22.8V47.2C26.8 44.3 21.1 42.9 14.8 42.6C13.2 42.5 12 41.3 12 39.7V20.5Z" fill="#fffaf3"/>
+  <path d="M52 20.5C52 18.8 50.6 17.5 48.9 17.6C42.8 18 37 19.6 32.8 22.8V47.2C37.2 44.3 42.9 42.9 49.2 42.6C50.8 42.5 52 41.3 52 39.7V20.5Z" fill="#f7efe5"/>
+
+  <!-- Subtle Page Text Lines (Chat Bubbles in Print) -->
+  <rect x="16.5" y="24.5" width="9.5" height="2.4" rx="1.2" fill="#6d1b7b" fill-opacity="0.42"/>
+  <rect x="16.5" y="29.5" width="7.2" height="2.4" rx="1.2" fill="#6d1b7b" fill-opacity="0.26"/>
+  <rect x="16.5" y="34.5" width="8.6" height="2.4" rx="1.2" fill="#6d1b7b" fill-opacity="0.42"/>
+
+  <rect x="38" y="24.5" width="9.5" height="2.4" rx="1.2" fill="#6d1b7b" fill-opacity="0.28"/>
+  <rect x="39.5" y="29.5" width="8" height="2.4" rx="1.2" fill="#6d1b7b" fill-opacity="0.45"/>
+  <rect x="38" y="34.5" width="7.2" height="2.4" rx="1.2" fill="#6d1b7b" fill-opacity="0.28"/>
+
+  <!-- Champagne-Gold Center Bookmark Ribbon -->
+  <path d="M29.4 16H34.6V51.8L32 48.8L29.4 51.8V16Z" fill="url(#ch-gold)"/>
+</svg>

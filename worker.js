@@ -1,8 +1,8 @@
 // Cloudflare Worker entrypoint for Chaptered
 // Serves static assets from ./public, manages private client sessions & print orders,
-// and handles R2 media uploads, streaming, and QR playback.
+// enforces strict R2 isolation & upload authorization, and handles QR media streaming.
 
-const MIME_BY_EXT = {
+const ALLOWED_MEDIA_MIME_BY_EXT = {
   mp4: "video/mp4",
   m4v: "video/mp4",
   mov: "video/quicktime",
@@ -13,7 +13,10 @@ const MIME_BY_EXT = {
   oga: "audio/ogg",
   opus: "audio/opus",
   wav: "audio/wav",
-  aac: "audio/aac",
+  aac: "audio/aac"
+};
+
+const ALLOWED_IMAGE_MIME_BY_EXT = {
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
   png: "image/png",
@@ -21,15 +24,113 @@ const MIME_BY_EXT = {
   gif: "image/gif"
 };
 
-function inferContentType(filename, reportedType, mediaHint) {
-  if (reportedType && reportedType !== "application/octet-stream") {
-    return reportedType;
+const ALL_SAFE_MIME_BY_EXT = {
+  ...ALLOWED_MEDIA_MIME_BY_EXT,
+  ...ALLOWED_IMAGE_MIME_BY_EXT
+};
+
+const MAX_MEDIA_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB per video/voice note
+const MAX_ASSET_UPLOAD_BYTES = 15 * 1024 * 1024;  // 15 MB per cover/chat/memory photo
+const MAX_MANIFEST_BYTES = 25 * 1024 * 1024;      // 25 MB max order manifest JSON
+
+const APP_HTML_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' blob: data:",
+  "media-src 'self' blob:",
+  "connect-src 'self' blob:",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'"
+].join("; ");
+
+const PLAYER_HTML_CSP = [
+  "default-src 'self'",
+  "script-src 'none'",
+  "style-src 'unsafe-inline'",
+  "img-src 'self' data:",
+  "media-src 'self' https:",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'"
+].join("; ");
+
+const MEDIA_SANDBOX_CSP = "default-src 'none'; media-src 'self'; img-src 'self'; sandbox";
+
+// Lightweight per-isolate brute-force protection for Admin auth & Session PIN attempts
+const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
+const RATE_LIMIT_MAX_FAILS = 10;
+const failedAttempts = new Map();
+
+function getClientIp(request) {
+  return (
+    request.headers.get("cf-connecting-ip") ||
+    (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() ||
+    "unknown"
+  );
+}
+
+function isRateLimited(bucketKey) {
+  const rec = failedAttempts.get(bucketKey);
+  if (!rec) return false;
+  if (Date.now() - rec.firstAt > RATE_LIMIT_WINDOW_MS) {
+    failedAttempts.delete(bucketKey);
+    return false;
   }
-  const ext = (filename.split(".").pop() || "").toLowerCase();
-  if (ext === "mp4" && mediaHint === "audio") {
-    return "audio/mp4";
+  return rec.count >= RATE_LIMIT_MAX_FAILS;
+}
+
+function recordFailedAttempt(bucketKey) {
+  if (failedAttempts.size > 500) {
+    const cutoff = Date.now() - RATE_LIMIT_WINDOW_MS;
+    for (const [k, v] of failedAttempts.entries()) {
+      if (v.firstAt < cutoff) failedAttempts.delete(k);
+    }
   }
-  return MIME_BY_EXT[ext] || "application/octet-stream";
+  const now = Date.now();
+  const rec = failedAttempts.get(bucketKey);
+  if (!rec || now - rec.firstAt > RATE_LIMIT_WINDOW_MS) {
+    failedAttempts.set(bucketKey, { count: 1, firstAt: now });
+  } else {
+    rec.count++;
+  }
+}
+
+function clearFailedAttempts(bucketKey) {
+  failedAttempts.delete(bucketKey);
+}
+
+function getFileExtension(filename) {
+  const base = String(filename || "").split("/").pop() || "";
+  const idx = base.lastIndexOf(".");
+  if (idx <= 0 || idx === base.length - 1) return "";
+  return base.slice(idx + 1).toLowerCase();
+}
+
+function resolveAllowedMediaMime(filename, mediaHint) {
+  const ext = getFileExtension(filename);
+  if (!ext || !ALLOWED_MEDIA_MIME_BY_EXT[ext]) return "";
+  if (ext === "mp4" && mediaHint === "audio") return "audio/mp4";
+  return ALLOWED_MEDIA_MIME_BY_EXT[ext];
+}
+
+function resolveAllowedImageMime(filename) {
+  const ext = getFileExtension(filename);
+  if (!ext || !ALLOWED_IMAGE_MIME_BY_EXT[ext]) return "";
+  return ALLOWED_IMAGE_MIME_BY_EXT[ext];
+}
+
+function inferSafeServeContentType(filename, storedType, mediaHint) {
+  const ext = getFileExtension(filename);
+  if (ext === "mp4" && mediaHint === "audio") return "audio/mp4";
+  if (ext && ALL_SAFE_MIME_BY_EXT[ext]) return ALL_SAFE_MIME_BY_EXT[ext];
+  if (storedType && /^(video|audio|image)\/(mp4|quicktime|webm|mpeg|ogg|opus|wav|aac|jpeg|png|webp|gif)$/i.test(storedType)) {
+    return storedType;
+  }
+  return "application/octet-stream";
 }
 
 function escapeHtml(str) {
@@ -39,6 +140,12 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function sanitizeFilenameForHeader(name) {
+  return String(name || "media.bin")
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .slice(0, 140) || "media.bin";
 }
 
 function getR2Bucket(env) {
@@ -58,30 +165,38 @@ function getR2Bucket(env) {
   return null;
 }
 
+function applyBaseSecurityHeaders(headers) {
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "no-referrer");
+  headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  return headers;
+}
+
 function jsonResponse(payload, status = 200) {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store"
-    }
-  });
+  const headers = applyBaseSecurityHeaders(new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store"
+  }));
+  return new Response(JSON.stringify(payload), { status, headers });
 }
 
 function constantTimeEqual(a, b) {
   const sa = String(a || "");
   const sb = String(b || "");
-  if (sa.length !== sb.length || sa.length === 0) return false;
-  let diff = 0;
-  for (let i = 0; i < sa.length; i++) {
-    diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+  if (!sa.length || !sb.length) return false;
+  let diff = sa.length ^ sb.length;
+  const len = Math.max(sa.length, sb.length);
+  for (let i = 0; i < len; i++) {
+    const ca = i < sa.length ? sa.charCodeAt(i) : 0;
+    const cb = i < sb.length ? sb.charCodeAt(i) : 0;
+    diff |= ca ^ cb;
   }
   return diff === 0;
 }
 
-function checkAdminAuth(request, env) {
+function checkAdminAuth(request, env, { trackRateLimit = true } = {}) {
   const secret = env && env.ADMIN_SECRET;
-  if (!secret) {
+  if (!secret || String(secret).trim().length < 6) {
     return {
       ok: false,
       status: 503,
@@ -89,11 +204,21 @@ function checkAdminAuth(request, env) {
         "ADMIN_SECRET is not configured. Run `npx wrangler secret put ADMIN_SECRET` in your Worker directory."
     };
   }
+  const rlKey = `admin:${getClientIp(request)}`;
+  if (trackRateLimit && isRateLimited(rlKey)) {
+    return {
+      ok: false,
+      status: 429,
+      error: "Too many failed admin login attempts. Please wait 5 minutes and try again."
+    };
+  }
   const auth = request.headers.get("authorization") || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
   if (!constantTimeEqual(token, secret)) {
+    if (trackRateLimit && token) recordFailedAttempt(rlKey);
     return { ok: false, status: 401, error: "Invalid admin passcode." };
   }
+  if (trackRateLimit) clearFailedAttempts(rlKey);
   return { ok: true };
 }
 
@@ -101,11 +226,27 @@ function sanitizeId(raw) {
   return String(raw || "").replace(/[^a-zA-Z0-9_-]/g, "");
 }
 
+function isValidSessionId(id) {
+  return /^[a-zA-Z0-9_-]{4,64}$/.test(String(id || ""));
+}
+
+function isValidAssetName(name) {
+  const s = String(name || "");
+  return (
+    s.length >= 1 &&
+    s.length <= 140 &&
+    /^[a-zA-Z0-9._-]+$/.test(s) &&
+    !s.includes("..") &&
+    !s.startsWith(".")
+  );
+}
+
 function isBlockedPrivateMediaKey(key) {
   const lower = String(key || "").toLowerCase().replace(/^\/+/, "");
   return (
     !lower ||
     lower.includes("..") ||
+    lower.includes("\\") ||
     lower.startsWith("sessions/") ||
     lower.startsWith("orders/") ||
     lower === "sessions" ||
@@ -114,7 +255,7 @@ function isBlockedPrivateMediaKey(key) {
 }
 
 function generateSessionId() {
-  const bytes = new Uint8Array(6);
+  const bytes = new Uint8Array(12); // 96 bits of CSPRNG entropy
   crypto.getRandomValues(bytes);
   const hex = [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
   return `cb_${hex}`;
@@ -148,6 +289,10 @@ async function notifyOrderSubmitted(env, session, origin) {
   const webhookUrl = env && env.NOTIFY_WEBHOOK_URL;
   if (!webhookUrl) return { sent: false, reason: "not_configured" };
   try {
+    const parsedWebhook = new URL(webhookUrl);
+    if (parsedWebhook.protocol !== "https:") {
+      return { sent: false, reason: "insecure_webhook_url" };
+    }
     const adminUrl = `${origin}/admin`;
     const printUrl = `${origin}/?adminOrder=${session.sessionId}`;
     const text = [
@@ -183,7 +328,7 @@ async function notifyOrderSubmitted(env, session, origin) {
   }
 }
 
-async function serveStaticHtml(env, origin, assetPath, request) {
+async function serveStaticHtml(env, origin, assetPath, request, { noStore = false } = {}) {
   let res = await env.ASSETS.fetch(new Request(new URL(assetPath, origin), request));
   if (res.status >= 300 && res.status < 400) {
     const loc = res.headers.get("location");
@@ -191,7 +336,15 @@ async function serveStaticHtml(env, origin, assetPath, request) {
       res = await env.ASSETS.fetch(new Request(new URL(loc, origin), request));
     }
   }
-  return res;
+  const headers = applyBaseSecurityHeaders(new Headers(res.headers));
+  const ct = (headers.get("content-type") || "").toLowerCase();
+  if (ct.includes("text/html") || assetPath === "/" || assetPath.endsWith(".html")) {
+    headers.set("Content-Security-Policy", APP_HTML_CSP);
+    headers.set("X-Frame-Options", "DENY");
+    headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    if (noStore) headers.set("Cache-Control", "no-store");
+  }
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
 async function putUploadedFile(bucket, key, file, contentType, customMetadata) {
@@ -216,6 +369,7 @@ async function putUploadedFile(bucket, key, file, contentType, customMetadata) {
 
 function renderPlayerHtml({ title, mediaUrl, isAudio }) {
   const safeTitle = escapeHtml(title);
+  const safeDownload = escapeHtml(sanitizeFilenameForHeader(title));
   const safeUrl = escapeHtml(mediaUrl);
   const playerTag = isAudio
     ? `<audio controls autoplay playsinline preload="metadata" src="${safeUrl}" style="width:100%; margin:18px 0;"></audio>`
@@ -226,6 +380,8 @@ function renderPlayerHtml({ title, mediaUrl, isAudio }) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#6d1b7b" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <title>${safeTitle} — Chaptered</title>
   <style>
     * { box-sizing: border-box; }
@@ -241,9 +397,12 @@ function renderPlayerHtml({ title, mediaUrl, isAudio }) {
       background: #1f1a24;
       border: 1px solid rgba(255,255,255,0.1);
       border-radius: 18px;
-      padding: 20px;
+      padding: 22px 20px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.45);
       text-align: center;
+    }
+    .logo-mark {
+      width: 40px; height: 40px; margin: 0 auto 10px; display: block;
     }
     .badge {
       display: inline-block;
@@ -271,13 +430,14 @@ function renderPlayerHtml({ title, mediaUrl, isAudio }) {
 </head>
 <body>
   <div class="card">
+    <img class="logo-mark" src="/favicon.svg" alt="Chaptered" />
     <div class="badge">${isAudio ? "VOICE NOTE" : "VIDEO MEMORY"}</div>
     <h1>${safeTitle}</h1>
     <p class="sub">Scanned from Chaptered</p>
     ${playerTag}
     <div class="actions">
-      <a class="btn" href="${safeUrl}" download="${safeTitle}">Download File</a>
-      <a class="btn secondary" href="${safeUrl}" target="_blank" rel="noopener">Open Raw Media</a>
+      <a class="btn" href="${safeUrl}" download="${safeDownload}">Download File</a>
+      <a class="btn secondary" href="${safeUrl}" target="_blank" rel="noopener noreferrer">Open Raw Media</a>
     </div>
   </div>
 </body>
@@ -305,6 +465,46 @@ function publicSessionSummary(s) {
 
 function isSessionExpired(s) {
   return Boolean(s.expiresAt && Date.now() > Number(s.expiresAt));
+}
+
+async function authorizeMediaUpload(request, env, bucket) {
+  // 1. Allow authenticated Admin (e.g. Standalone Studio or Admin Print Studio)
+  const adminCheck = checkAdminAuth(request, env, { trackRateLimit: false });
+  if (adminCheck.ok) {
+    return { ok: true, role: "admin", forcedBookId: "" };
+  }
+
+  // 2. Allow active, unlocked Client Session (pins upload strictly to session.bookId)
+  const sidHeader = sanitizeId(request.headers.get("x-session-id") || "");
+  if (isValidSessionId(sidHeader)) {
+    const session = await readJsonKey(bucket, `sessions/${sidHeader}.json`);
+    if (!session) {
+      return { ok: false, status: 403, error: "Invalid session for media upload." };
+    }
+    if (isSessionExpired(session)) {
+      return { ok: false, status: 410, error: "This session link has expired." };
+    }
+    if (session.status === "submitted" || session.status === "printed" || session.status === "purged") {
+      return { ok: false, status: 409, error: "This session is locked for printing." };
+    }
+    if (session.pin) {
+      const providedPin = (request.headers.get("x-session-pin") || "").trim();
+      if (!constantTimeEqual(providedPin, session.pin)) {
+        return { ok: false, status: 403, error: "Session PIN required to upload media." };
+      }
+    }
+    return {
+      ok: true,
+      role: "client",
+      forcedBookId: sanitizeId(session.bookId || `book_${session.sessionId}`)
+    };
+  }
+
+  return {
+    ok: false,
+    status: 401,
+    error: "Authorization required to upload media. Sign in with your Admin Passcode or open an active client session link."
+  };
 }
 
 export default {
@@ -356,7 +556,7 @@ export default {
 
         if (request.method === "POST") {
           const body = await request.json().catch(() => ({}));
-          const clientName = String(body.clientName || "").trim();
+          const clientName = String(body.clientName || "").trim().slice(0, 80);
           if (!clientName) {
             return jsonResponse({ error: "Client name is required." }, 400);
           }
@@ -403,6 +603,7 @@ export default {
       const sessionMatch = url.pathname.match(/^\/api\/admin\/sessions\/([a-zA-Z0-9_-]+)$/);
       if (sessionMatch) {
         const sid = sanitizeId(sessionMatch[1]);
+        if (!isValidSessionId(sid)) return jsonResponse({ error: "Invalid session ID." }, 400);
         const key = `sessions/${sid}.json`;
         const session = await readJsonKey(bucket, key);
         if (!session) return jsonResponse({ error: "Session not found." }, 404);
@@ -443,7 +644,6 @@ export default {
         }
 
         if (request.method === "DELETE") {
-          // Delete session record AND any private order files (keeps public QR /play/* videos intact)
           let cursor;
           do {
             const list = await bucket.list({ prefix: `orders/${sid}/`, cursor, limit: 500 });
@@ -463,6 +663,7 @@ export default {
       const orderMatch = url.pathname.match(/^\/api\/admin\/orders\/([a-zA-Z0-9_-]+)$/);
       if (orderMatch && request.method === "GET") {
         const sid = sanitizeId(orderMatch[1]);
+        if (!isValidSessionId(sid)) return jsonResponse({ error: "Invalid session ID." }, 400);
         const session = await readJsonKey(bucket, `sessions/${sid}.json`);
         if (!session) return jsonResponse({ error: "Session not found." }, 404);
         const manifest = await readJsonKey(bucket, `orders/${sid}/manifest.json`);
@@ -480,19 +681,22 @@ export default {
       const orderAssetMatch = url.pathname.match(/^\/api\/admin\/orders\/([a-zA-Z0-9_-]+)\/asset\/(.+)$/);
       if (orderAssetMatch && request.method === "GET") {
         const sid = sanitizeId(orderAssetMatch[1]);
+        if (!isValidSessionId(sid)) return new Response("Invalid session ID", { status: 400 });
         let assetName;
         try {
           assetName = decodeURIComponent(orderAssetMatch[2]);
         } catch (e) {
           return new Response("Invalid asset name", { status: 400 });
         }
-        if (!assetName || assetName.includes("..")) {
+        if (!isValidAssetName(assetName)) {
           return new Response("Invalid asset name", { status: 400 });
         }
         const obj = await bucket.get(`orders/${sid}/assets/${assetName}`);
         if (!obj) return new Response("Asset not found", { status: 404 });
-        const headers = new Headers();
-        obj.writeHttpMetadata(headers);
+        const headers = applyBaseSecurityHeaders(new Headers());
+        headers.set("content-type", resolveAllowedImageMime(assetName) || "application/octet-stream");
+        headers.set("content-security-policy", MEDIA_SANDBOX_CSP);
+        headers.set("content-disposition", `inline; filename="${sanitizeFilenameForHeader(assetName)}"`);
         headers.set("cache-control", "private, max-age=3600");
         return new Response(obj.body, { status: 200, headers });
       }
@@ -501,6 +705,7 @@ export default {
       const purgeMatch = url.pathname.match(/^\/api\/admin\/orders\/([a-zA-Z0-9_-]+)\/chat-data$/);
       if (purgeMatch && request.method === "DELETE") {
         const sid = sanitizeId(purgeMatch[1]);
+        if (!isValidSessionId(sid)) return jsonResponse({ error: "Invalid session ID." }, 400);
         const sessionKey = `sessions/${sid}.json`;
         const session = await readJsonKey(bucket, sessionKey);
         if (!session) return jsonResponse({ error: "Session not found." }, 404);
@@ -541,6 +746,9 @@ export default {
         return jsonResponse({ error: "R2 bucket (MEDIA_BUCKET) is not bound." }, 500);
       }
       const sid = sanitizeId(clientSessionMatch[1]);
+      if (!isValidSessionId(sid)) {
+        return jsonResponse({ error: "Invalid session link." }, 400);
+      }
       const action = clientSessionMatch[3] || "";
       const sessionKey = `sessions/${sid}.json`;
       const session = await readJsonKey(bucket, sessionKey);
@@ -549,9 +757,21 @@ export default {
         return jsonResponse({ error: "This book session link is invalid or no longer exists." }, 404);
       }
 
-      // Verify optional PIN if configured on session
-      const providedPin = (request.headers.get("x-session-pin") || url.searchParams.get("pin") || "").trim();
-      const pinLocked = Boolean(session.pin) && !constantTimeEqual(providedPin, session.pin);
+      // Verify optional PIN strictly via HTTP header (never query string!) with brute-force protection
+      const pinRlKey = `pin:${getClientIp(request)}:${sid}`;
+      const providedPin = (request.headers.get("x-session-pin") || "").trim();
+      let pinLocked = false;
+      if (session.pin) {
+        if (providedPin && isRateLimited(pinRlKey)) {
+          return jsonResponse({ error: "Too many incorrect PIN attempts. Please wait 5 minutes and try again." }, 429);
+        }
+        if (constantTimeEqual(providedPin, session.pin)) {
+          clearFailedAttempts(pinRlKey);
+        } else {
+          pinLocked = true;
+          if (providedPin) recordFailedAttempt(pinRlKey);
+        }
+      }
 
       // GET /api/session/<id> — Fetch public session state
       if (!action && request.method === "GET") {
@@ -593,25 +813,35 @@ export default {
         return jsonResponse({ error: "This order has already been submitted and locked for printing." }, 409);
       }
 
-      // POST /api/session/<id>/assets — Upload private inline/cover/memories photo into private orders/<id>/assets/
+      // POST /api/session/<id>/assets — Upload private raster image into private orders/<id>/assets/
       if (action === "assets" && request.method === "POST") {
         try {
           const formData = await request.formData();
           const file = formData.get("file");
           const rawAssetId = String(formData.get("assetId") || (file && file.name) || "asset.jpg")
             .replace(/[^a-zA-Z0-9._-]/g, "_")
+            .replace(/^\.+/, "")
             .slice(0, 140);
 
           if (!file || typeof file === "string") {
             return jsonResponse({ error: "No asset file provided." }, 400);
           }
+          if (!isValidAssetName(rawAssetId)) {
+            return jsonResponse({ error: "Invalid asset filename." }, 400);
+          }
+          if (file.size > MAX_ASSET_UPLOAD_BYTES) {
+            return jsonResponse({ error: "Image file exceeds the 15 MB limit." }, 413);
+          }
+          const safeImageMime = resolveAllowedImageMime(rawAssetId);
+          if (!safeImageMime) {
+            return jsonResponse({ error: "Only JPG, PNG, WebP, and GIF images are allowed for book assets." }, 415);
+          }
 
           const key = `orders/${sid}/assets/${rawAssetId}`;
-          const contentType = inferContentType(rawAssetId, file.type, "");
           const body = await file.arrayBuffer();
           await bucket.put(key, body, {
             httpMetadata: {
-              contentType,
+              contentType: safeImageMime,
               cacheControl: "private, max-age=3600"
             }
           });
@@ -625,7 +855,15 @@ export default {
       // POST /api/session/<id>/submit — Save finalized book manifest & lock session
       if (action === "submit" && request.method === "POST") {
         try {
-          const manifest = await request.json();
+          const contentLen = Number(request.headers.get("content-length") || 0);
+          if (contentLen > MAX_MANIFEST_BYTES) {
+            return jsonResponse({ error: "Submitted order exceeds maximum size limit (25 MB)." }, 413);
+          }
+          const rawText = await request.text();
+          if (rawText.length > MAX_MANIFEST_BYTES) {
+            return jsonResponse({ error: "Submitted order exceeds maximum size limit (25 MB)." }, 413);
+          }
+          const manifest = JSON.parse(rawText);
           if (!manifest || !Array.isArray(manifest.messages)) {
             return jsonResponse({ error: "Invalid book manifest." }, 400);
           }
@@ -662,7 +900,7 @@ export default {
     }
 
     // ============================================================
-    // 3. HEALTH CHECK & PUBLIC QR MEDIA UPLOAD: /api/upload
+    // 3. HEALTH CHECK & AUTHORIZED QR MEDIA UPLOAD: /api/upload
     // ============================================================
     if (url.pathname === "/api/upload") {
       if (request.method === "GET") {
@@ -683,10 +921,15 @@ export default {
           );
         }
 
+        const uploadAuth = await authorizeMediaUpload(request, env, bucket);
+        if (!uploadAuth.ok) {
+          return jsonResponse({ error: uploadAuth.error }, uploadAuth.status);
+        }
+
         try {
           const formData = await request.formData();
           const file = formData.get("file");
-          let bookId = sanitizeId(formData.get("bookId") || "default") || "default";
+          let bookId = uploadAuth.forcedBookId || sanitizeId(formData.get("bookId") || "default") || "default";
           // Ensure uploaded QR media can never collide with private sessions/ or orders/ namespaces
           if (bookId.toLowerCase() === "sessions" || bookId.toLowerCase() === "orders") {
             bookId = `book_${bookId}`;
@@ -696,16 +939,23 @@ export default {
           if (!file || typeof file === "string") {
             return jsonResponse({ error: "No file provided" }, 400);
           }
+          if (file.size > MAX_MEDIA_UPLOAD_BYTES) {
+            return jsonResponse({ error: "Media file exceeds the 100 MB limit." }, 413);
+          }
 
-          const originalName = (file.name || "media.bin").replace(
-            /[^a-zA-Z0-9._-]/g,
-            "_"
-          );
+          const originalName = sanitizeFilenameForHeader(file.name || "media.mp4");
+          const safeMediaMime = resolveAllowedMediaMime(originalName, mediaHint);
+          if (!safeMediaMime) {
+            return jsonResponse(
+              { error: "Only audio and video files (MP4, MOV, WebM, MP3, M4A, OGG, OPUS, WAV, AAC) can be uploaded for QR playback." },
+              415
+            );
+          }
+
           const key = `${bookId}/${originalName}`;
-          const contentType = inferContentType(originalName, file.type, mediaHint);
 
-          await putUploadedFile(bucket, key, file, contentType, {
-            mediaType: mediaHint || (contentType.startsWith("audio/") ? "audio" : "video")
+          await putUploadedFile(bucket, key, file, safeMediaMime, {
+            mediaType: mediaHint === "audio" || safeMediaMime.startsWith("audio/") ? "audio" : "video"
           });
 
           const encodedKey = key
@@ -759,9 +1009,11 @@ export default {
       }
 
       const filename = key.split("/").pop() || "memory";
-      const contentType =
-        (head.httpMetadata && head.httpMetadata.contentType) ||
-        inferContentType(filename, "", "");
+      const contentType = inferSafeServeContentType(
+        filename,
+        head.httpMetadata && head.httpMetadata.contentType,
+        head.customMetadata && head.customMetadata.mediaType
+      );
       const metaType = head.customMetadata && head.customMetadata.mediaType;
       const isAudio =
         metaType === "audio" ||
@@ -776,12 +1028,15 @@ export default {
         ? `${env.PUBLIC_MEDIA_BASE_URL.replace(/\/+$/, "")}/${encodedKey}`
         : `${url.origin}/media/${encodedKey}`;
 
+      const headers = applyBaseSecurityHeaders(new Headers({
+        "Content-Type": "text/html; charset=utf-8",
+        "Content-Security-Policy": PLAYER_HTML_CSP,
+        "X-Frame-Options": "DENY",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+      }));
       return new Response(
         renderPlayerHtml({ title: filename, mediaUrl, isAudio }),
-        {
-          status: 200,
-          headers: { "Content-Type": "text/html; charset=utf-8" }
-        }
+        { status: 200, headers }
       );
     }
 
@@ -806,17 +1061,24 @@ export default {
       }
 
       const filename = key.split("/").pop() || "media.bin";
+      const safeHeaderFile = sanitizeFilenameForHeader(filename);
 
       if (request.method === "HEAD") {
         const head = await bucket.head(key);
         if (!head) {
           return new Response(null, { status: 404 });
         }
-        const headers = new Headers();
-        head.writeHttpMetadata(headers);
-        if (!headers.get("content-type") || headers.get("content-type") === "application/octet-stream") {
-          headers.set("content-type", inferContentType(filename, "", head.customMetadata?.mediaType));
-        }
+        const headers = applyBaseSecurityHeaders(new Headers());
+        headers.set(
+          "content-type",
+          inferSafeServeContentType(
+            filename,
+            head.httpMetadata && head.httpMetadata.contentType,
+            head.customMetadata && head.customMetadata.mediaType
+          )
+        );
+        headers.set("content-security-policy", MEDIA_SANDBOX_CSP);
+        headers.set("content-disposition", `inline; filename="${safeHeaderFile}"`);
         headers.set("etag", head.httpEtag);
         headers.set("accept-ranges", "bytes");
         headers.set("content-length", String(head.size));
@@ -833,16 +1095,20 @@ export default {
         return new Response("Media not found.", { status: 404 });
       }
 
-      const headers = new Headers();
-      object.writeHttpMetadata(headers);
-      if (!headers.get("content-type") || headers.get("content-type") === "application/octet-stream") {
-        headers.set("content-type", inferContentType(filename, "", object.customMetadata?.mediaType));
-      }
+      const headers = applyBaseSecurityHeaders(new Headers());
+      headers.set(
+        "content-type",
+        inferSafeServeContentType(
+          filename,
+          object.httpMetadata && object.httpMetadata.contentType,
+          object.customMetadata && object.customMetadata.mediaType
+        )
+      );
+      headers.set("content-security-policy", MEDIA_SANDBOX_CSP);
+      headers.set("content-disposition", `inline; filename="${safeHeaderFile}"`);
       headers.set("etag", object.httpEtag);
       headers.set("accept-ranges", "bytes");
-      if (!headers.has("cache-control")) {
-        headers.set("cache-control", "public, max-age=31536000, immutable");
-      }
+      headers.set("cache-control", "public, max-age=31536000, immutable");
 
       if (rangeHeader && object.range && object.size > 0) {
         let offset = 0;
@@ -870,15 +1136,27 @@ export default {
     }
 
     // ============================================================
-    // 6. CLEAN APP ROUTES (/admin, /s/<id>) & STATIC ASSETS FALLBACK
+    // 6. CLEAN APP ROUTES (/admin, /s/<id>, /favicon.ico) & STATIC ASSETS
     // ============================================================
+    if (url.pathname === "/favicon.ico") {
+      return env.ASSETS.fetch(new Request(new URL("/favicon.svg", url.origin), request));
+    }
     if (url.pathname === "/admin" || url.pathname === "/admin/") {
-      return serveStaticHtml(env, url.origin, "/admin.html", request);
+      return serveStaticHtml(env, url.origin, "/admin.html", request, { noStore: true });
     }
     if (/^\/s\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname)) {
+      return serveStaticHtml(env, url.origin, "/", request, { noStore: true });
+    }
+    if (url.pathname === "/" || url.pathname === "/index.html") {
       return serveStaticHtml(env, url.origin, "/", request);
     }
 
-    return env.ASSETS.fetch(request);
+    const assetRes = await env.ASSETS.fetch(request);
+    const headers = applyBaseSecurityHeaders(new Headers(assetRes.headers));
+    return new Response(assetRes.body, {
+      status: assetRes.status,
+      statusText: assetRes.statusText,
+      headers
+    });
   }
 };

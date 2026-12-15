@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chaptered — Business Admin</title>
+  <meta name="theme-color" content="#6d1b7b" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -31,12 +33,19 @@
     }
     .brand {
       display: flex; align-items: center; gap: 10px;
-      font-weight: 700; font-size: 17px; color: var(--brand);
+      font-family: 'Playfair Display', Georgia, serif;
+      font-weight: 700; font-size: 19px; color: var(--brand);
+      letter-spacing: -0.01em;
     }
-    .brand-badge {
-      width: 30px; height: 30px; border-radius: 8px;
-      background: var(--brand); color: #fff;
-      display: grid; place-items: center; font-size: 14px;
+    .brand-logo {
+      width: 32px; height: 32px; display: block; flex-shrink: 0;
+      border-radius: 8px; box-shadow: 0 2px 6px rgba(109, 27, 123, 0.22);
+    }
+    .brand-sub {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      background: var(--brand-light); color: var(--brand);
+      padding: 3px 8px; border-radius: 999px;
     }
     .container {
       max-width: 1140px; margin: 24px auto 60px; padding: 0 18px;
@@ -152,11 +161,12 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge">CH</div>
-      <span>Chaptered — Admin</span>
+      <img class="brand-logo" src="/favicon.svg" alt="Chaptered" />
+      <span>Chaptered</span>
+      <span class="brand-sub">Admin</span>
     </div>
     <div style="display:flex; gap:8px; align-items:center;">
-      <a class="btn btn-sm" href="/" target="_blank">Open Studio ↗</a>
+      <a class="btn btn-sm" href="/" target="_blank" rel="noopener noreferrer">Open Studio ↗</a>
       <button class="btn btn-sm" id="btn-refresh" style="display:none;">Refresh</button>
       <button class="btn btn-sm" id="btn-logout" style="display:none;">Lock Admin</button>
     </div>
@@ -165,7 +175,7 @@
   <!-- Login Screen -->
   <div id="login-view" class="container">
     <div class="login-card">
-      <div class="brand-badge" style="margin:0 auto; width:44px; height:44px; font-size:20px;">CH</div>
+      <img class="brand-logo" src="/favicon.svg" alt="Chaptered" style="margin:0 auto; width:52px; height:52px; border-radius:13px;" />
       <h1>Admin Sign In</h1>
       <p>Enter your Cloudflare Worker <code>ADMIN_SECRET</code> to manage client sessions and print orders.</p>
       <div class="alert" id="login-error"></div>
@@ -238,7 +248,7 @@
           <input type="text" class="share-url-input" id="share-url-input" readonly />
           <button type="button" class="btn btn-sm btn-primary" id="btn-copy-link">Copy Link</button>
           <button type="button" class="btn btn-sm" id="btn-copy-dm">Copy DM Invite</button>
-          <a class="btn btn-sm" id="btn-open-session" target="_blank">Preview ↗</a>
+          <a class="btn btn-sm" id="btn-open-session" target="_blank" rel="noopener noreferrer">Preview ↗</a>
         </div>
       </div>
     </section>
@@ -429,6 +439,7 @@
           printLink.className = 'btn btn-sm btn-primary';
           printLink.href = `/?adminOrder=${encodeURIComponent(s.sessionId)}`;
           printLink.target = '_blank';
+          printLink.rel = 'noopener noreferrer';
           printLink.textContent = 'Open Print Studio ↗';
           wrap.appendChild(printLink);
         }

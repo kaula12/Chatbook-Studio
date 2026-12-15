@@ -4,11 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chaptered — Keepsake Chat Book Studio</title>
+  <meta name="theme-color" content="#6d1b7b" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Nunito:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,700;1,400&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz" crossorigin="anonymous"></script>
   <style>
     :root {
       --brand: #6d1b7b;
@@ -47,13 +49,14 @@
     }
     .brand {
       display: flex; align-items: center; gap: 9px;
-      font-weight: 700; font-size: 16px; color: var(--brand);
-      letter-spacing: -0.02em;
+      font-family: var(--book-heading-font);
+      font-weight: 700; font-size: 18.5px; color: var(--brand);
+      letter-spacing: -0.01em;
     }
-    .brand-badge {
-      background: var(--brand); color: #fff;
-      width: 28px; height: 28px; border-radius: 7px;
-      display: grid; place-items: center; font-size: 14px;
+    .brand-logo {
+      width: 30px; height: 30px; border-radius: 8px;
+      display: block; flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(109, 27, 123, 0.22);
     }
     .workspace-tabs {
       display: flex; border: 1px solid var(--border);
@@ -1056,7 +1059,7 @@
   <!-- Top Bar -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge">CH</div>
+      <img class="brand-logo" src="/favicon.svg" alt="Chaptered" />
       <span>Chaptered</span>
       <span id="cloud-status" class="cloud-pill" title="Checks if Cloudflare R2 /api/upload is active">Local Mode</span>
       <span id="save-status" class="save-pill" title="Your book progress auto-saves locally in this browser. Click to save now.">Auto-Save Ready</span>
@@ -1668,6 +1671,77 @@
       else if (b > 12) { month = a; day = b; }
       else { day = a; month = b; }
       return `${year}-${pad2(month)}-${pad2(day)}`;
+    }
+
+    function safeHttpUrl(raw) {
+      if (!raw || typeof raw !== 'string') return '';
+      try {
+        const u = new URL(raw.trim(), window.location.origin);
+        if (u.protocol === 'https:' || u.protocol === 'http:') return u.toString();
+      } catch (e) {}
+      return '';
+    }
+
+    function safeInlineImageDataUrl(raw) {
+      if (!raw || typeof raw !== 'string') return '';
+      return /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(raw.trim()) ? raw.trim() : '';
+    }
+
+    function safeHexColor(raw, fallback = '#2a1f2d') {
+      return typeof raw === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(raw.trim()) ? raw.trim() : fallback;
+    }
+
+    const ALLOWED_BOOK_FONTS = new Set([
+      "'DM Sans', sans-serif",
+      "'Lora', serif",
+      "'Nunito', sans-serif",
+      "'Caveat', cursive",
+      "'Courier Prime', monospace"
+    ]);
+
+    let pendingAdminUploadPrompt = null;
+
+    function getUploadAuthHeaders() {
+      const h = {};
+      if (appMode.mode === 'client') {
+        h['x-session-id'] = appMode.sessionId;
+        if (appMode.pin) h['x-session-pin'] = appMode.pin;
+      } else {
+        const secret = appMode.adminSecret || sessionStorage.getItem('cb_admin_secret') || '';
+        if (secret) h['Authorization'] = `Bearer ${secret}`;
+      }
+      return h;
+    }
+
+    async function authorizedUploadFetch(formData) {
+      let res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: getUploadAuthHeaders(),
+        body: formData
+      });
+      if (res.status === 401 && appMode.mode !== 'client') {
+        if (!pendingAdminUploadPrompt) {
+          pendingAdminUploadPrompt = (async () => {
+            const entered = prompt('Enter your Admin Passcode (ADMIN_SECRET) to authorize Cloudflare R2 media uploads:');
+            if (entered && entered.trim()) {
+              const clean = entered.trim();
+              sessionStorage.setItem('cb_admin_secret', clean);
+              if (appMode.mode === 'admin') appMode.adminSecret = clean;
+              return clean;
+            }
+            return '';
+          })().finally(() => { pendingAdminUploadPrompt = null; });
+        }
+        const newSecret = await pendingAdminUploadPrompt;
+        if (newSecret) {
+          res = await fetch('/api/upload', {
+            method: 'POST',
+            headers: getUploadAuthHeaders(),
+            body: formData
+          });
+        }
+      }
+      return res;
     }
 
     function cleanInstagramUrl(rawUrl) {
@@ -3724,7 +3798,7 @@
             fd.append('bookId', state.bookId);
             fd.append('mediaType', entry.type);
 
-            const res = await fetch('/api/upload', { method: 'POST', body: fd });
+            const res = await authorizedUploadFetch(fd);
             const data = await res.json().catch(() => ({}));
             if (res.ok && data.url) {
               entry.cloudUrl = data.url;
@@ -3849,7 +3923,7 @@
       // Inline Photo (during height measurement, use lightweight fixed-height box instead of decoding image!)
       if (m.mediaType === 'photo') {
         const entry = getMediaEntry(m);
-        const src = m.inlineDataUrl || (entry && entry.url);
+        const src = safeInlineImageDataUrl(m.inlineDataUrl) || (entry && entry.url);
         if (src) {
           if (measureOnly) {
             const ph = document.createElement('div');
@@ -3906,10 +3980,11 @@
             link: '🔗 Shared Link'
           };
           title.textContent = labelMap[m.shareType] || '🔗 Shared Attachment';
-          if (m.shareUrl && interactive) {
+          const safeShare = safeHttpUrl(m.shareUrl);
+          if (safeShare && interactive) {
             const link = document.createElement('a');
             link.className = 'qr-test-link';
-            link.href = m.shareUrl;
+            link.href = safeShare;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
             link.textContent = 'Open ↗';
@@ -3952,10 +4027,11 @@
           const qrSub = document.createElement('div');
           qrSub.className = 'qr-sub';
           qrSub.textContent = 'Scan QR to play';
-          if (interactive) {
+          const safeQr = safeHttpUrl(qrUrl);
+          if (interactive && safeQr) {
             const testLink = document.createElement('a');
             testLink.className = 'qr-test-link';
-            testLink.href = qrUrl;
+            testLink.href = safeQr;
             testLink.target = '_blank';
             testLink.rel = 'noopener noreferrer';
             testLink.textContent = 'Test ↗';
@@ -4428,15 +4504,16 @@
       const hasVideo = Boolean(state.dedication.videoUrl || state.dedication.videoFile);
       removeBtn.style.display = hasVideo ? 'inline-flex' : 'none';
 
-      if (state.dedication.videoUrl) {
+      const safeDedUrl = safeHttpUrl(state.dedication.videoUrl);
+      if (safeDedUrl) {
         qrCard.style.display = 'flex';
-        qrSvg.innerHTML = QR.makeQR(state.dedication.videoUrl);
+        qrSvg.innerHTML = QR.makeQR(safeDedUrl);
         qrTitle.textContent = state.dedication.videoCaption || 'Scan to watch a special message ❤️';
         qrSub.innerHTML = '';
         qrSub.appendChild(document.createTextNode('Scan QR to watch video'));
         const testLink = document.createElement('a');
         testLink.className = 'qr-test-link';
-        testLink.href = state.dedication.videoUrl;
+        testLink.href = safeDedUrl;
         testLink.target = '_blank';
         testLink.rel = 'noopener noreferrer';
         testLink.textContent = 'Test player ↗';
@@ -4479,7 +4556,7 @@
         fd.append('bookId', state.bookId);
         fd.append('mediaType', isAudio ? 'audio' : 'video');
 
-        const res = await fetch('/api/upload', { method: 'POST', body: fd });
+        const res = await authorizedUploadFetch(fd);
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.url) {
           state.dedication.videoUrl = data.url;
@@ -4903,7 +4980,7 @@
             fd.append('file', blob, safeName);
             fd.append('bookId', state.bookId);
             fd.append('mediaType', 'video');
-            const res = await fetch('/api/upload', { method: 'POST', body: fd });
+            const res = await authorizedUploadFetch(fd);
             const data = await res.json().catch(() => ({}));
             if (res.ok && data.url) {
               it.cloudUrl = data.url;
@@ -5113,10 +5190,11 @@
               const sub = document.createElement('div');
               sub.className = 'memory-video-qr-sub';
               sub.textContent = 'Video memory';
-              if (interactive) {
+              const safeMemQr = safeHttpUrl(qrUrl);
+              if (interactive && safeMemQr) {
                 const link = document.createElement('a');
                 link.className = 'qr-test-link';
-                link.href = qrUrl;
+                link.href = safeMemQr;
                 link.target = '_blank';
                 link.rel = 'noopener noreferrer';
                 link.textContent = 'Test ↗';
@@ -6988,6 +7066,9 @@
 
         if (manifest.design) {
           Object.assign(state.design, manifest.design);
+          if (!ALLOWED_BOOK_FONTS.has(state.design.font)) {
+            state.design.font = "'DM Sans', sans-serif";
+          }
         }
         state.design.customBgUrl = urlFor(am.customBg);
         // Clear date filter because manifest.messages is already the client's finalized filtered set
@@ -6999,12 +7080,14 @@
           state.cover.includeBack = manifest.cover.includeBack !== false;
           if (manifest.cover.front) {
             Object.assign(state.cover.front, manifest.cover.front, {
+              textColor: safeHexColor(manifest.cover.front.textColor, '#2a1f2d'),
               photoUrl: urlFor(am.cover_front_photo),
               bgUrl: urlFor(am.cover_front_bg)
             });
           }
           if (manifest.cover.back) {
             Object.assign(state.cover.back, manifest.cover.back, {
+              textColor: safeHexColor(manifest.cover.back.textColor, '#2a1f2d'),
               photoUrl: urlFor(am.cover_back_photo),
               bgUrl: urlFor(am.cover_back_bg)
             });
