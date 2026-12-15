@@ -495,6 +495,92 @@ function isSessionExpired(s) {
   return Boolean(s.expiresAt && Date.now() > Number(s.expiresAt));
 }
 
+async function readSession(env, bucket, sid) {
+  if (env && env.SESSIONS_KV) {
+    try {
+      const kvVal = await env.SESSIONS_KV.get(`session:${sid}`, "json");
+      if (kvVal) return kvVal;
+    } catch (e) {}
+  }
+  if (bucket) {
+    return await readJsonKey(bucket, `sessions/${sid}.json`);
+  }
+  return null;
+}
+
+async function writeSession(env, bucket, session) {
+  if (env && env.SESSIONS_KV) {
+    await env.SESSIONS_KV.put(`session:${session.sessionId}`, JSON.stringify(session));
+    return;
+  }
+  if (bucket) {
+    await writeJsonKey(bucket, `sessions/${session.sessionId}.json`, session);
+    return;
+  }
+  throw new Error("Neither SESSIONS_KV nor MEDIA_BUCKET is bound.");
+}
+
+async function deleteSessionRecord(env, bucket, sid) {
+  if (env && env.SESSIONS_KV) {
+    try { await env.SESSIONS_KV.delete(`session:${sid}`); } catch (e) {}
+  }
+  if (bucket) {
+    try { await bucket.delete(`sessions/${sid}.json`); } catch (e) {}
+  }
+}
+
+async function listAllSessions(env, bucket) {
+  const byId = new Map();
+
+  // 1. Legacy R2 sessions first (so newer KV records overwrite them if migrated/updated)
+  if (bucket) {
+    try {
+      const keys = [];
+      let cursor;
+      do {
+        const list = await bucket.list({ prefix: "sessions/", cursor, limit: 100 });
+        for (const obj of list.objects) {
+          if (obj.key.endsWith(".json")) keys.push(obj.key);
+        }
+        cursor = list.truncated && keys.length < 200 ? list.cursor : undefined;
+      } while (cursor);
+
+      for (let i = 0; i < keys.length; i += 10) {
+        const batch = await Promise.all(keys.slice(i, i + 10).map(k => readJsonKey(bucket, k)));
+        for (const data of batch) {
+          if (data && data.sessionId) byId.set(data.sessionId, data);
+        }
+      }
+    } catch (e) {}
+  }
+
+  // 2. Primary KV sessions
+  if (env && env.SESSIONS_KV) {
+    const kvKeys = [];
+    let cursor;
+    do {
+      const list = await env.SESSIONS_KV.list({ prefix: "session:", cursor, limit: 200 });
+      for (const k of (list.keys || [])) {
+        kvKeys.push(k.name);
+      }
+      cursor = !list.list_complete && kvKeys.length < 400 ? list.cursor : undefined;
+    } while (cursor);
+
+    for (let i = 0; i < kvKeys.length; i += 15) {
+      const batch = await Promise.all(
+        kvKeys.slice(i, i + 15).map(k => env.SESSIONS_KV.get(k, "json").catch(() => null))
+      );
+      for (const data of batch) {
+        if (data && data.sessionId) byId.set(data.sessionId, data);
+      }
+    }
+  }
+
+  const sessions = [...byId.values()];
+  sessions.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+  return sessions;
+}
+
 async function authorizeMediaUpload(request, env, bucket) {
   // 1. Allow authenticated Admin (e.g. Standalone Studio or Admin Print Studio)
   const adminCheck = checkAdminAuth(request, env, { trackRateLimit: false });
@@ -505,7 +591,7 @@ async function authorizeMediaUpload(request, env, bucket) {
   // 2. Allow active, unlocked Client Session (pins upload strictly to session.bookId)
   const sidHeader = sanitizeId(request.headers.get("x-session-id") || "");
   if (isValidSessionId(sidHeader)) {
-    const session = await readJsonKey(bucket, `sessions/${sidHeader}.json`);
+    const session = await readSession(env, bucket, sidHeader);
     if (!session) {
       return { ok: false, status: 403, error: "Invalid session for media upload." };
     }
@@ -560,32 +646,14 @@ async function handleRequest(request, env, ctx) {
       if (!auth.ok) {
         return jsonResponse({ error: auth.error }, auth.status);
       }
-      if (!bucket) {
-        return jsonResponse({ error: "R2 bucket (MEDIA_BUCKET) is not bound." }, 500);
+      if (!bucket && !(env && env.SESSIONS_KV)) {
+        return jsonResponse({ error: "Neither SESSIONS_KV nor R2 bucket (MEDIA_BUCKET) is bound." }, 500);
       }
 
       // List or Create Sessions: /api/admin/sessions
       if (url.pathname === "/api/admin/sessions") {
         if (request.method === "GET") {
-          const keys = [];
-          let cursor;
-          do {
-            const list = await bucket.list({ prefix: "sessions/", cursor, limit: 100 });
-            for (const obj of list.objects) {
-              if (obj.key.endsWith(".json")) keys.push(obj.key);
-            }
-            cursor = list.truncated && keys.length < 200 ? list.cursor : undefined;
-          } while (cursor);
-
-          const sessions = [];
-          for (let i = 0; i < keys.length; i += 10) {
-            const batch = await Promise.all(keys.slice(i, i + 10).map(k => readJsonKey(bucket, k)));
-            for (const data of batch) {
-              if (data) sessions.push(data);
-            }
-          }
-
-          sessions.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+          const sessions = await listAllSessions(env, bucket);
           return jsonResponse({
             ok: true,
             sessions: sessions.map(s => ({
@@ -631,7 +699,7 @@ async function handleRequest(request, env, ctx) {
             expiresAt: now + expiresInDays * 24 * 60 * 60 * 1000
           };
 
-          await writeJsonKey(bucket, `sessions/${sessionId}.json`, session);
+          await writeSession(env, bucket, session);
           return jsonResponse({
             ok: true,
             session: {
@@ -650,8 +718,7 @@ async function handleRequest(request, env, ctx) {
       if (sessionMatch) {
         const sid = sanitizeId(sessionMatch[1]);
         if (!isValidSessionId(sid)) return jsonResponse({ error: "Invalid session ID." }, 400);
-        const key = `sessions/${sid}.json`;
-        const session = await readJsonKey(bucket, key);
+        const session = await readSession(env, bucket, sid);
         if (!session) return jsonResponse({ error: "Session not found." }, 404);
 
         if (request.method === "PATCH") {
@@ -676,7 +743,7 @@ async function handleRequest(request, env, ctx) {
             session.expiresAt = Date.now() + days * 24 * 60 * 60 * 1000;
           }
           session.updatedAt = Date.now();
-          await writeJsonKey(bucket, key, session);
+          await writeSession(env, bucket, session);
           return jsonResponse({
             ok: true,
             session: {
@@ -690,15 +757,17 @@ async function handleRequest(request, env, ctx) {
         }
 
         if (request.method === "DELETE") {
-          let cursor;
-          do {
-            const list = await bucket.list({ prefix: `orders/${sid}/`, cursor, limit: 500 });
-            if (list.objects.length) {
-              await bucket.delete(list.objects.map(o => o.key));
-            }
-            cursor = list.truncated ? list.cursor : undefined;
-          } while (cursor);
-          await bucket.delete(key);
+          if (bucket) {
+            let cursor;
+            do {
+              const list = await bucket.list({ prefix: `orders/${sid}/`, cursor, limit: 500 });
+              if (list.objects.length) {
+                await bucket.delete(list.objects.map(o => o.key));
+              }
+              cursor = list.truncated ? list.cursor : undefined;
+            } while (cursor);
+          }
+          await deleteSessionRecord(env, bucket, sid);
           return jsonResponse({ ok: true, deleted: sid });
         }
 
@@ -710,8 +779,9 @@ async function handleRequest(request, env, ctx) {
       if (orderMatch && request.method === "GET") {
         const sid = sanitizeId(orderMatch[1]);
         if (!isValidSessionId(sid)) return jsonResponse({ error: "Invalid session ID." }, 400);
-        const session = await readJsonKey(bucket, `sessions/${sid}.json`);
+        const session = await readSession(env, bucket, sid);
         if (!session) return jsonResponse({ error: "Session not found." }, 404);
+        if (!bucket) return jsonResponse({ error: "R2 bucket (MEDIA_BUCKET) is not bound." }, 500);
         const manifest = await readJsonKey(bucket, `orders/${sid}/manifest.json`);
         if (!manifest) {
           return jsonResponse({ error: "No submitted order data found (may not be submitted yet or already purged)." }, 404);
@@ -752,26 +822,27 @@ async function handleRequest(request, env, ctx) {
       if (purgeMatch && request.method === "DELETE") {
         const sid = sanitizeId(purgeMatch[1]);
         if (!isValidSessionId(sid)) return jsonResponse({ error: "Invalid session ID." }, 400);
-        const sessionKey = `sessions/${sid}.json`;
-        const session = await readJsonKey(bucket, sessionKey);
+        const session = await readSession(env, bucket, sid);
         if (!session) return jsonResponse({ error: "Session not found." }, 404);
 
         let deletedCount = 0;
-        let cursor;
-        do {
-          const list = await bucket.list({ prefix: `orders/${sid}/`, cursor, limit: 500 });
-          if (list.objects.length) {
-            await bucket.delete(list.objects.map(o => o.key));
-            deletedCount += list.objects.length;
-          }
-          cursor = list.truncated ? list.cursor : undefined;
-        } while (cursor);
+        if (bucket) {
+          let cursor;
+          do {
+            const list = await bucket.list({ prefix: `orders/${sid}/`, cursor, limit: 500 });
+            if (list.objects.length) {
+              await bucket.delete(list.objects.map(o => o.key));
+              deletedCount += list.objects.length;
+            }
+            cursor = list.truncated ? list.cursor : undefined;
+          } while (cursor);
+        }
 
         session.status = "purged";
         session.hasOrderData = false;
         session.purgedAt = Date.now();
         session.updatedAt = Date.now();
-        await writeJsonKey(bucket, sessionKey, session);
+        await writeSession(env, bucket, session);
 
         return jsonResponse({
           ok: true,
@@ -788,16 +859,15 @@ async function handleRequest(request, env, ctx) {
     // ============================================================
     const clientSessionMatch = url.pathname.match(/^\/api\/session\/([a-zA-Z0-9_-]+)(\/(assets|submit))?$/);
     if (clientSessionMatch) {
-      if (!bucket) {
-        return jsonResponse({ error: "R2 bucket (MEDIA_BUCKET) is not bound." }, 500);
+      if (!bucket && !(env && env.SESSIONS_KV)) {
+        return jsonResponse({ error: "Session storage is not bound." }, 500);
       }
       const sid = sanitizeId(clientSessionMatch[1]);
       if (!isValidSessionId(sid)) {
         return jsonResponse({ error: "Invalid session link." }, 400);
       }
       const action = clientSessionMatch[3] || "";
-      const sessionKey = `sessions/${sid}.json`;
-      const session = await readJsonKey(bucket, sessionKey);
+      const session = await readSession(env, bucket, sid);
 
       if (!session) {
         return jsonResponse({ error: "This book session link is invalid or no longer exists." }, 404);
@@ -839,7 +909,7 @@ async function handleRequest(request, env, ctx) {
         if (session.status === "created") {
           session.status = "in_progress";
           session.updatedAt = Date.now();
-          ctx.waitUntil(writeJsonKey(bucket, sessionKey, session));
+          ctx.waitUntil(writeSession(env, bucket, session));
         }
         return jsonResponse({
           ok: true,
@@ -939,7 +1009,7 @@ async function handleRequest(request, env, ctx) {
           session.submittedPages = Number(manifest.totalBookPages) || 0;
           session.submittedMessages = manifest.messages.length;
           session.mediaCount = Number(manifest.qrMediaCount) || 0;
-          await writeJsonKey(bucket, sessionKey, session);
+          await writeSession(env, bucket, session);
 
           const webhookResult = await notifyOrderSubmitted(env, session, url.origin);
 

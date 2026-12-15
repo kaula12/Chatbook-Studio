@@ -15,5 +15,11 @@
       "binding": "MEDIA_BUCKET",
       "bucket_name": "chatbook-media"
     }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SESSIONS_KV",
+      "id": "d039a1d5db8a4121b86ee7f8ca73a10b"
+    }
   ]
 }
