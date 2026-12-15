@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChatBook Studio — Business Admin</title>
+  <title>Chaptered — Business Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -152,8 +152,8 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge">CB</div>
-      <span>ChatBook Studio — Admin</span>
+      <div class="brand-badge">CH</div>
+      <span>Chaptered — Admin</span>
     </div>
     <div style="display:flex; gap:8px; align-items:center;">
       <a class="btn btn-sm" href="/" target="_blank">Open Studio ↗</a>
@@ -165,7 +165,7 @@
   <!-- Login Screen -->
   <div id="login-view" class="container">
     <div class="login-card">
-      <div class="brand-badge" style="margin:0 auto; width:44px; height:44px; font-size:20px;">CB</div>
+      <div class="brand-badge" style="margin:0 auto; width:44px; height:44px; font-size:20px;">CH</div>
       <h1>Admin Sign In</h1>
       <p>Enter your Cloudflare Worker <code>ADMIN_SECRET</code> to manage client sessions and print orders.</p>
       <div class="alert" id="login-error"></div>
@@ -201,7 +201,7 @@
           </div>
           <div class="field">
             <label>Order Code (optional)</label>
-            <input type="text" id="in-order-code" placeholder="Auto (e.g. CB-1042)" />
+            <input type="text" id="in-order-code" placeholder="Auto (e.g. CH-1042)" />
           </div>
           <div class="field">
             <label>Package Tier</label>
@@ -318,7 +318,7 @@
 
     function buildDmInvite(s) {
       const pinLine = s.pin ? `\nSession PIN: ${s.pin}` : '';
-      return `Hi ${s.clientName}! Your private ChatBook Studio link is ready for Order ${s.orderCode} (${s.tierName}, up to ${s.maxPages} pages).\n\nOpen your session here:\n${s.shareUrl}${pinLine}\n\nInside, you'll find a step-by-step guide to export your Instagram or WhatsApp chat, customize your front & back covers, add a dedication video QR and Polaroid memories, and submit directly for printing. Your progress saves automatically!`;
+      return `Hi ${s.clientName}! Your private Chaptered studio link is ready for Order ${s.orderCode} (${s.tierName}, up to ${s.maxPages} pages).\n\nOpen your session here:\n${s.shareUrl}${pinLine}\n\nInside, you'll find a step-by-step guide to export your Instagram or WhatsApp chat, customize your front & back covers, add a dedication video QR and Polaroid memories, and submit directly for printing. Your progress saves automatically!`;
     }
 
     function formatDateShort(ts) {

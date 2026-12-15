@@ -1,4 +1,4 @@
-// Cloudflare Worker entrypoint for ChatBook Studio
+// Cloudflare Worker entrypoint for Chaptered
 // Serves static assets from ./public, manages private client sessions & print orders,
 // and handles R2 media uploads, streaming, and QR playback.
 
@@ -122,7 +122,7 @@ function generateSessionId() {
 
 function generateOrderCode() {
   const num = 1000 + Math.floor(Math.random() * 9000);
-  return `CB-${num}`;
+  return `CH-${num}`;
 }
 
 async function readJsonKey(bucket, key) {
@@ -151,7 +151,7 @@ async function notifyOrderSubmitted(env, session, origin) {
     const adminUrl = `${origin}/admin`;
     const printUrl = `${origin}/?adminOrder=${session.sessionId}`;
     const text = [
-      "📖 **New ChatBook Order Submitted!**",
+      "📖 **New Chaptered Order Submitted!**",
       `• **Order:** ${session.orderCode}`,
       `• **Client:** ${session.clientName}`,
       `• **Tier:** ${session.tierName} (${session.submittedPages || "?"} / ${session.maxPages} pages)`,
@@ -169,7 +169,7 @@ async function notifyOrderSubmitted(env, session, origin) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "User-Agent": "ChatBookStudio/1.0"
+          "User-Agent": "Chaptered/1.0"
         },
         body: JSON.stringify(payload),
         signal: controller.signal
@@ -226,7 +226,7 @@ function renderPlayerHtml({ title, mediaUrl, isAudio }) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${safeTitle} — ChatBook Studio</title>
+  <title>${safeTitle} — Chaptered</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -273,7 +273,7 @@ function renderPlayerHtml({ title, mediaUrl, isAudio }) {
   <div class="card">
     <div class="badge">${isAudio ? "VOICE NOTE" : "VIDEO MEMORY"}</div>
     <h1>${safeTitle}</h1>
-    <p class="sub">Scanned from ChatBook Studio</p>
+    <p class="sub">Scanned from Chaptered</p>
     ${playerTag}
     <div class="actions">
       <a class="btn" href="${safeUrl}" download="${safeTitle}">Download File</a>

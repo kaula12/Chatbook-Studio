@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChatBook Studio — Instagram &amp; Archive Book Creator</title>
+  <title>Chaptered — Keepsake Chat Book Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Lora:ital,wght@0,400;0,600;1,400&family=Nunito:ital,wght@0,400;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,700;1,400&display=swap" rel="stylesheet">
@@ -1055,8 +1055,8 @@
   <!-- Top Bar -->
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge">CB</div>
-      <span>ChatBook Studio</span>
+      <div class="brand-badge">CH</div>
+      <span>Chaptered</span>
       <span id="cloud-status" class="cloud-pill" title="Checks if Cloudflare R2 /api/upload is active">Local Mode</span>
       <span id="save-status" class="save-pill" title="Your book progress auto-saves locally in this browser. Click to save now.">Auto-Save Ready</span>
     </div>
@@ -1456,7 +1456,7 @@
   <!-- Client Print Block Shield (visible ONLY if a client attempts browser Print / Ctrl+P) -->
   <div id="client-print-shield" aria-hidden="true">
     <div class="shield-box">
-      <h2>ChatBook Studio — Preview Only</h2>
+      <h2>Chaptered — Preview Only</h2>
       <p>Printing and PDF downloads are disabled in Client Session Mode. Please return to your browser and click <strong>Finish &amp; Submit Book</strong> so our studio can prepare and print your keepsake book.</p>
     </div>
   </div>
@@ -2121,7 +2121,7 @@
         back: {
           preset: 0,
           title: 'Forever Kept',
-          subtitle: 'Printed with ChatBook Studio',
+          subtitle: 'Printed with Chaptered',
           blurb: 'Every laugh, late-night text, and shared memory — bound together in one place.',
           photoUrl: '',
           bgUrl: '',
@@ -5109,7 +5109,7 @@
         const spineText = document.createElement('div');
         spineText.className = 'wrap-spine-text';
         spineText.style.fontSize = spineMm < 8 ? '6.5pt' : spineMm < 12 ? '8pt' : '9.5pt';
-        spineText.textContent = state.cover.front.title || 'ChatBook Studio';
+        spineText.textContent = state.cover.front.title || 'Chaptered';
         spineEl.appendChild(spineText);
         spread.appendChild(spineEl);
 
@@ -6005,7 +6005,7 @@
         photoUrl: '', bgUrl: '', wash: 0, frameId: 'none', textColor: '#2a1f2d'
       };
       state.cover.back = {
-        preset: 0, title: 'Forever Kept', subtitle: 'Printed with ChatBook Studio',
+        preset: 0, title: 'Forever Kept', subtitle: 'Printed with Chaptered',
         blurb: 'Every laugh, late-night text, and shared memory — bound together in one place.',
         photoUrl: '', bgUrl: '', wash: 0, frameId: 'none', textColor: '#2a1f2d'
       };
