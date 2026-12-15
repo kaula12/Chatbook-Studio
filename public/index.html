@@ -772,7 +772,42 @@
     body.client-mode #cloud-status,
     body.client-mode #btn-export-media,
     body.client-mode #btn-reset-project,
-    body.client-mode #btn-print { display: none !important; }
+    body.client-mode #btn-print,
+    body.client-mode [data-pop="pop-qr"],
+    body.client-mode #btn-upload-memories-r2 { display: none !important; }
+    #btn-client-submit-top { display: none; }
+    body.client-mode #btn-client-submit-top { display: inline-flex; }
+
+    /* Shield shown ONLY if a client tries to force browser Print / Save as PDF */
+    #client-print-shield {
+      display: none;
+      width: 100%;
+      min-height: 90vh;
+      padding: 24mm 18mm;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: 'DM Sans', sans-serif;
+      color: #2c2826;
+    }
+    #client-print-shield .shield-box {
+      max-width: 110mm;
+      border: 1.5px dashed #6d1b7b;
+      border-radius: 12px;
+      padding: 16mm 12mm;
+      background: #faf6f0;
+    }
+    #client-print-shield h2 {
+      margin: 0 0 8px;
+      font-size: 16pt;
+      color: #6d1b7b;
+    }
+    #client-print-shield p {
+      margin: 0;
+      font-size: 10pt;
+      line-height: 1.6;
+      color: #524b46;
+    }
 
     .mode-bar {
       display: none;
@@ -1005,6 +1040,13 @@
         page-break-after: auto;
         break-after: auto;
       }
+      /* Strictly block printing or saving PDF in Client Session Mode */
+      body.client-mode > * {
+        display: none !important;
+      }
+      body.client-mode #client-print-shield {
+        display: flex !important;
+      }
     }
   </style>
   <style id="dynamic-print-page">@page { size: A5 portrait; margin: 0; }</style>
@@ -1034,6 +1076,7 @@
       <button class="btn" id="btn-reset-project" title="Clear saved progress and start a fresh book">New Book</button>
       <button class="btn" id="btn-export-media" title="Download all videos & voice notes as a ZIP">Media Pack</button>
       <button class="btn btn-primary" id="btn-print">Print / Save A5 PDF</button>
+      <button class="btn btn-primary" id="btn-client-submit-top">✓ Finish &amp; Submit Book</button>
     </div>
   </header>
 
@@ -1409,6 +1452,14 @@
 
   <!-- Print Container -->
   <div id="print-container"></div>
+
+  <!-- Client Print Block Shield (visible ONLY if a client attempts browser Print / Ctrl+P) -->
+  <div id="client-print-shield" aria-hidden="true">
+    <div class="shield-box">
+      <h2>ChatBook Studio — Preview Only</h2>
+      <p>Printing and PDF downloads are disabled in Client Session Mode. Please return to your browser and click <strong>Finish &amp; Submit Book</strong> so our studio can prepare and print your keepsake book.</p>
+    </div>
+  </div>
 
   <!-- MODAL: Choose Conversation From Multi-Chat ZIP -->
   <div class="modal-backdrop" id="modal-thread-picker">
@@ -4999,6 +5050,10 @@
        9. PRINT / SAVE FULL-BLEED PDF & MEDIA PACK EXPORT (CHUNKED)
        ============================================================ */
     async function printBook(opts) {
+      if (appMode.mode === 'client') {
+        showBanner('Printing and PDF downloads are handled by our studio. When you are happy with your preview, click "Finish & Submit Book" to lock your order.', 'info');
+        return;
+      }
       const mode = (opts && typeof opts === 'object' && typeof opts.mode === 'string')
         ? opts.mode
         : 'full';
@@ -5356,7 +5411,11 @@
 
     document.getElementById('save-status').onclick = async () => {
       await saveProjectStateNow();
-      showBanner('Progress saved locally in this browser. Your chat, edits, cover, dedication, and R2 QR links will restore automatically next time you open this page.', 'info');
+      if (appMode.mode === 'client') {
+        showBanner('Draft saved locally in this browser so you can come back anytime. When you are done editing, click "Finish & Submit Book" to send your book to our studio!', 'info');
+      } else {
+        showBanner('Progress saved locally in this browser. Your chat, edits, cover, dedication, and R2 QR links will restore automatically next time you open this page.', 'info');
+      }
     };
 
     document.getElementById('btn-reset-project').onclick = async () => {
@@ -6492,14 +6551,29 @@
       document.getElementById('client-session-bar').classList.add('show');
       wireExportGuideModal();
 
-      // Wire submit modal buttons
+      // Wire submit modal buttons (both topbar & client session bar)
       const submitModal = document.getElementById('modal-submit-order');
       const openSubmitBtn = document.getElementById('btn-open-submit-modal');
+      const openSubmitTopBtn = document.getElementById('btn-client-submit-top');
       const closeSubmitBtn = document.getElementById('btn-close-submit-modal');
       const cancelSubmitBtn = document.getElementById('btn-cancel-submit');
       const confirmSubmitBtn = document.getElementById('btn-confirm-submit');
 
       if (openSubmitBtn) openSubmitBtn.onclick = openSubmitModal;
+      if (openSubmitTopBtn) openSubmitTopBtn.onclick = openSubmitModal;
+
+      // Block Ctrl+P / Cmd+P print shortcuts in Client Session Mode
+      window.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'p') {
+          e.preventDefault();
+          e.stopPropagation();
+          showBanner('Printing and PDF downloads are handled by our studio. Click "Finish & Submit Book" when your preview is ready.', 'info');
+        }
+      }, true);
+      window.addEventListener('beforeprint', () => {
+        const pc = document.getElementById('print-container');
+        if (pc) pc.innerHTML = '';
+      });
       if (closeSubmitBtn) closeSubmitBtn.onclick = () => submitModal.classList.remove('open');
       if (cancelSubmitBtn) cancelSubmitBtn.onclick = () => submitModal.classList.remove('open');
       if (submitModal) {

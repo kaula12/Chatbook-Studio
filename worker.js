@@ -146,18 +146,52 @@ async function writeJsonKey(bucket, key, data) {
 
 async function notifyOrderSubmitted(env, session, origin) {
   const webhookUrl = env && env.NOTIFY_WEBHOOK_URL;
-  if (!webhookUrl) return;
+  if (!webhookUrl) return { sent: false, reason: "not_configured" };
   try {
     const adminUrl = `${origin}/admin`;
-    const text = `New ChatBook Order Submitted!\nOrder: ${session.orderCode}\nClient: ${session.clientName}\nTier: ${session.tierName} (${session.submittedPages || "?"} / ${session.maxPages} pages)\nReview in Admin: ${adminUrl}`;
-    await fetch(webhookUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content: text, text })
-    });
+    const printUrl = `${origin}/?adminOrder=${session.sessionId}`;
+    const text = [
+      "📖 **New ChatBook Order Submitted!**",
+      `• **Order:** ${session.orderCode}`,
+      `• **Client:** ${session.clientName}`,
+      `• **Tier:** ${session.tierName} (${session.submittedPages || "?"} / ${session.maxPages} pages)`,
+      `• **Messages:** ${(session.submittedMessages || 0).toLocaleString()}`,
+      `• **Admin Dashboard:** ${adminUrl}`,
+      `• **Open Print Studio:** ${printUrl}`
+    ].join("\n");
+
+    const isDiscord = /discord(?:app)?\.com\/api\/webhooks\//i.test(webhookUrl);
+    const payload = isDiscord ? { content: text } : { content: text, text };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const resp = await fetch(webhookUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "ChatBookStudio/1.0"
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      return { sent: resp.ok, status: resp.status };
+    } finally {
+      clearTimeout(timer);
+    }
   } catch (e) {
-    // Never block client submission if webhook notification fails
+    return { sent: false, reason: e.message || "error" };
   }
+}
+
+async function serveStaticHtml(env, origin, assetPath, request) {
+  let res = await env.ASSETS.fetch(new Request(new URL(assetPath, origin), request));
+  if (res.status >= 300 && res.status < 400) {
+    const loc = res.headers.get("location");
+    if (loc) {
+      res = await env.ASSETS.fetch(new Request(new URL(loc, origin), request));
+    }
+  }
+  return res;
 }
 
 async function putUploadedFile(bucket, key, file, contentType, customMetadata) {
@@ -612,10 +646,11 @@ export default {
           session.mediaCount = Number(manifest.qrMediaCount) || 0;
           await writeJsonKey(bucket, sessionKey, session);
 
-          ctx.waitUntil(notifyOrderSubmitted(env, session, url.origin));
+          const webhookResult = await notifyOrderSubmitted(env, session, url.origin);
 
           return jsonResponse({
             ok: true,
+            webhookSent: Boolean(webhookResult && webhookResult.sent),
             session: publicSessionSummary(session)
           });
         } catch (err) {
@@ -838,10 +873,10 @@ export default {
     // 6. CLEAN APP ROUTES (/admin, /s/<id>) & STATIC ASSETS FALLBACK
     // ============================================================
     if (url.pathname === "/admin" || url.pathname === "/admin/") {
-      return env.ASSETS.fetch(new Request(new URL("/admin.html", url.origin), request));
+      return serveStaticHtml(env, url.origin, "/admin.html", request);
     }
     if (/^\/s\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname)) {
-      return env.ASSETS.fetch(new Request(new URL("/index.html", url.origin), request));
+      return serveStaticHtml(env, url.origin, "/", request);
     }
 
     return env.ASSETS.fetch(request);
