@@ -277,7 +277,7 @@ async function readJsonKey(bucket, key) {
 }
 
 async function writeJsonKey(bucket, key, data) {
-  const payload = JSON.stringify(data, null, 2);
+  const bytes = new TextEncoder().encode(JSON.stringify(data, null, 2));
   const opts = {
     httpMetadata: {
       contentType: "application/json; charset=utf-8",
@@ -285,13 +285,19 @@ async function writeJsonKey(bucket, key, data) {
     }
   };
   let lastErr;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 4; attempt++) {
     try {
-      await bucket.put(key, payload, opts);
+      if (attempt === 3) {
+        await bucket.put(key, bytes);
+      } else {
+        await bucket.put(key, bytes, opts);
+      }
       return;
     } catch (err) {
       lastErr = err;
-      if (attempt === 0) await new Promise(r => setTimeout(r, 200));
+      if (attempt < 3) {
+        await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
+      }
     }
   }
   throw lastErr;
@@ -373,10 +379,20 @@ async function putUploadedFile(bucket, key, file, contentType, customMetadata) {
       file.stream().pipeTo(fixed.writable),
       bucket.put(key, fixed.readable, putOptions)
     ]);
-  } else {
-    const body = await file.arrayBuffer();
-    await bucket.put(key, body, putOptions);
+    return;
   }
+  const body = await file.arrayBuffer();
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await bucket.put(key, body, putOptions);
+      return;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 2) await new Promise(r => setTimeout(r, 300 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
 }
 
 function renderPlayerHtml({ title, mediaUrl, isAudio }) {
@@ -869,12 +885,23 @@ async function handleRequest(request, env, ctx) {
 
           const key = `orders/${sid}/assets/${rawAssetId}`;
           const body = await file.arrayBuffer();
-          await bucket.put(key, body, {
-            httpMetadata: {
-              contentType: safeImageMime,
-              cacheControl: "private, max-age=3600"
+          let assetErr;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+              await bucket.put(key, body, {
+                httpMetadata: {
+                  contentType: safeImageMime,
+                  cacheControl: "private, max-age=3600"
+                }
+              });
+              assetErr = null;
+              break;
+            } catch (err) {
+              assetErr = err;
+              if (attempt < 2) await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
             }
-          });
+          }
+          if (assetErr) throw assetErr;
 
           return jsonResponse({ ok: true, assetId: rawAssetId });
         } catch (err) {
