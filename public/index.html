@@ -1739,6 +1739,9 @@
             headers: getUploadAuthHeaders(),
             body: formData
           });
+          if (res.status === 401) {
+            sessionStorage.removeItem('cb_admin_secret');
+          }
         }
       }
       return res;

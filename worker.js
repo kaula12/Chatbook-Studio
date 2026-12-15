@@ -58,7 +58,7 @@ const PLAYER_HTML_CSP = [
   "base-uri 'self'"
 ].join("; ");
 
-const MEDIA_SANDBOX_CSP = "default-src 'none'; media-src 'self'; img-src 'self'; sandbox";
+const MEDIA_SANDBOX_CSP = "default-src 'none'; media-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'none'; object-src 'none'";
 
 // Lightweight per-isolate brute-force protection for Admin auth & Session PIN attempts
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
@@ -267,9 +267,9 @@ function generateOrderCode() {
 }
 
 async function readJsonKey(bucket, key) {
-  const obj = await bucket.get(key);
-  if (!obj) return null;
   try {
+    const obj = await bucket.get(key);
+    if (!obj) return null;
     return await obj.json();
   } catch (e) {
     return null;
@@ -277,12 +277,24 @@ async function readJsonKey(bucket, key) {
 }
 
 async function writeJsonKey(bucket, key, data) {
-  await bucket.put(key, JSON.stringify(data, null, 2), {
+  const payload = JSON.stringify(data, null, 2);
+  const opts = {
     httpMetadata: {
       contentType: "application/json; charset=utf-8",
       cacheControl: "no-store"
     }
-  });
+  };
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await bucket.put(key, payload, opts);
+      return;
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) await new Promise(r => setTimeout(r, 200));
+    }
+  }
+  throw lastErr;
 }
 
 async function notifyOrderSubmitted(env, session, origin) {
@@ -509,6 +521,18 @@ async function authorizeMediaUpload(request, env, bucket) {
 
 export default {
   async fetch(request, env, ctx) {
+    try {
+      return await handleRequest(request, env, ctx);
+    } catch (err) {
+      return jsonResponse(
+        { error: `Worker error: ${(err && err.message) ? err.message : String(err)}` },
+        500
+      );
+    }
+  }
+};
+
+async function handleRequest(request, env, ctx) {
     const url = new URL(request.url);
     const bucket = getR2Bucket(env);
 
@@ -527,17 +551,23 @@ export default {
       // List or Create Sessions: /api/admin/sessions
       if (url.pathname === "/api/admin/sessions") {
         if (request.method === "GET") {
-          const sessions = [];
+          const keys = [];
           let cursor;
           do {
             const list = await bucket.list({ prefix: "sessions/", cursor, limit: 100 });
             for (const obj of list.objects) {
-              if (!obj.key.endsWith(".json")) continue;
-              const data = await readJsonKey(bucket, obj.key);
+              if (obj.key.endsWith(".json")) keys.push(obj.key);
+            }
+            cursor = list.truncated && keys.length < 200 ? list.cursor : undefined;
+          } while (cursor);
+
+          const sessions = [];
+          for (let i = 0; i < keys.length; i += 10) {
+            const batch = await Promise.all(keys.slice(i, i + 10).map(k => readJsonKey(bucket, k)));
+            for (const data of batch) {
               if (data) sessions.push(data);
             }
-            cursor = list.truncated ? list.cursor : undefined;
-          } while (cursor);
+          }
 
           sessions.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
           return jsonResponse({
@@ -1158,5 +1188,4 @@ export default {
       statusText: assetRes.statusText,
       headers
     });
-  }
-};
+}

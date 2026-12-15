@@ -312,6 +312,27 @@
       if (el) el.classList.remove('show');
     }
 
+    async function copyTextSafe(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none;';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
     async function apiFetch(path, options = {}) {
       const headers = new Headers(options.headers || {});
       headers.set('Authorization', `Bearer ${adminSecret}`);
@@ -319,9 +340,12 @@
         headers.set('Content-Type', 'application/json');
       }
       const res = await fetch(path, { ...options, headers, cache: 'no-store' });
-      const data = await res.json().catch(() => ({}));
+      const raw = await res.text();
+      let data = {};
+      try { data = raw ? JSON.parse(raw) : {}; } catch (e) {}
       if (!res.ok) {
-        throw new Error(data.error || `Request failed (HTTP ${res.status})`);
+        const fallbackSnippet = raw && !raw.trim().startsWith('<') ? ` — ${raw.slice(0, 140)}` : '';
+        throw new Error(data.error || `Request failed (HTTP ${res.status})${fallbackSnippet}`);
       }
       return data;
     }
@@ -420,7 +444,7 @@
         copyBtn.className = 'btn btn-sm';
         copyBtn.textContent = 'Copy Link';
         copyBtn.onclick = async () => {
-          await navigator.clipboard.writeText(s.shareUrl);
+          await copyTextSafe(s.shareUrl);
           showAlert('dash-banner', `Copied link for ${s.clientName}: ${s.shareUrl}`, true);
         };
         wrap.appendChild(copyBtn);
@@ -429,7 +453,7 @@
         dmBtn.className = 'btn btn-sm';
         dmBtn.textContent = 'Copy DM';
         dmBtn.onclick = async () => {
-          await navigator.clipboard.writeText(buildDmInvite(s));
+          await copyTextSafe(buildDmInvite(s));
           showAlert('dash-banner', `Copied ready-to-send DM invite for ${s.clientName}.`, true);
         };
         wrap.appendChild(dmBtn);
@@ -564,6 +588,9 @@
     document.getElementById('create-session-form').onsubmit = async e => {
       e.preventDefault();
       hideAlert('dash-banner');
+      const submitBtn = document.getElementById('btn-create-session');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Generating...';
       const tierRaw = document.getElementById('in-tier-preset').value.split('|')[0];
       const payload = {
         clientName: document.getElementById('in-client-name').value.trim(),
@@ -589,21 +616,24 @@
         document.getElementById('in-order-code').value = '';
         document.getElementById('in-pin').value = '';
         document.getElementById('in-client-note').value = '';
-        await loadSessions();
+        await loadSessions().catch(() => {});
       } catch (err) {
         showAlert('dash-banner', err.message, false);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '+ Generate Private Client Link';
       }
     };
 
     document.getElementById('btn-copy-link').onclick = async () => {
       if (!lastCreatedSession) return;
-      await navigator.clipboard.writeText(lastCreatedSession.shareUrl);
+      await copyTextSafe(lastCreatedSession.shareUrl);
       showAlert('dash-banner', 'Copied client session link!', true);
     };
 
     document.getElementById('btn-copy-dm').onclick = async () => {
       if (!lastCreatedSession) return;
-      await navigator.clipboard.writeText(buildDmInvite(lastCreatedSession));
+      await copyTextSafe(buildDmInvite(lastCreatedSession));
       showAlert('dash-banner', 'Copied ready-to-send DM invite message!', true);
     };
 
