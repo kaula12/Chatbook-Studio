@@ -768,6 +768,149 @@
     .progress-track { height: 6px; background: #3f3b37; border-radius: 999px; overflow: hidden; margin-top: 8px; }
     .progress-fill { height: 100%; background: #c084fc; width: 0%; transition: width 0.2s; }
 
+    /* Client Session Mode & Admin Print Mode Bars */
+    body.client-mode #cloud-status,
+    body.client-mode #btn-export-media,
+    body.client-mode #btn-reset-project,
+    body.client-mode #btn-print { display: none !important; }
+
+    .mode-bar {
+      display: none;
+      background: linear-gradient(90deg, #4a0e54 0%, #6d1b7b 100%);
+      color: #fff;
+      padding: 9px 18px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+    .mode-bar.show { display: flex; }
+    .mode-bar.admin-bar {
+      background: linear-gradient(90deg, #1f1d1b 0%, #3b1c42 100%);
+    }
+    .mode-bar-left, .mode-bar-right {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .budget-pill {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 4px 11px; border-radius: 999px; font-weight: 700; font-size: 11.5px;
+    }
+    .budget-pill.ok { background: #065f46; border-color: #34d399; color: #ecfdf5; }
+    .budget-pill.over { background: #991b1b; border-color: #fca5a5; color: #fef2f2; }
+    .mode-btn {
+      border: 1px solid rgba(255,255,255,0.34); background: rgba(255,255,255,0.12);
+      color: #fff; padding: 6px 13px; border-radius: 999px; font-family: inherit;
+      font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .mode-btn:hover { background: rgba(255,255,255,0.24); }
+    .mode-btn.solid { background: #ffffff; color: #4a0e54; border-color: #ffffff; }
+    .mode-btn.solid:hover { background: #f5e6f8; }
+    .mode-select {
+      padding: 5px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.14); color: #fff; font-family: inherit; font-size: 11.5px; font-weight: 600;
+    }
+    .mode-select option { color: #1f1d1b; background: #fff; }
+
+    /* Modals (Export Guide, PIN Gate, Review & Submit, Locked Receipt) */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 400;
+      background: rgba(20, 17, 24, 0.62); backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: min(620px, 100%); max-height: 88vh; overflow-y: auto;
+      background: #fff; border-radius: 18px; padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.3);
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #eee;
+    }
+    .modal-title {
+      font-family: var(--book-heading-font); font-size: 20px; font-weight: 700; color: var(--brand); margin: 0;
+    }
+    .guide-tabs {
+      display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .guide-tab {
+      border: 1px solid var(--border); background: #fff; color: var(--muted);
+      padding: 6px 14px; border-radius: 999px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .guide-tab.active { background: var(--brand-light); border-color: var(--brand); color: var(--brand); }
+    .guide-steps {
+      margin: 0; padding-left: 20px; font-size: 13.5px; line-height: 1.7; color: var(--text);
+    }
+    .guide-steps li { margin-bottom: 6px; }
+    .guide-note {
+      margin-top: 14px; padding: 10px 12px; border-radius: 10px;
+      background: #faf6f0; border: 1px solid #e5ddd3; font-size: 12.5px; color: #524b46;
+    }
+    .submit-summary {
+      background: #faf6f0; border: 1px solid #e5ddd3; border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 14px; font-size: 13px; line-height: 1.6;
+    }
+    .submit-row {
+      display: flex; justify-content: space-between; gap: 12px;
+      padding: 4px 0; border-bottom: 1px dashed rgba(0,0,0,0.08);
+    }
+    .submit-row:last-child { border-bottom: none; }
+    .submit-row strong { text-align: right; }
+    .check-row {
+      display: flex; align-items: flex-start; gap: 9px; margin-bottom: 10px;
+      font-size: 13px; cursor: pointer; color: var(--text);
+    }
+
+    /* Wrap-Around Cover Spread for Print Shop (Back + Spine + Front) */
+    .wrap-cover-spread {
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      width: var(--wrap-w, 310mm);
+      height: var(--page-h);
+      background: #fff;
+      position: relative;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+    }
+    .wrap-cover-spread .a5-page {
+      width: var(--page-w) !important;
+      height: var(--page-h) !important;
+      page-break-after: auto !important;
+      break-after: auto !important;
+      flex-shrink: 0;
+    }
+    .wrap-cover-spine {
+      width: var(--spine-w, 14mm);
+      height: var(--page-h);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      border-left: 0.2mm dashed rgba(0,0,0,0.18);
+      border-right: 0.2mm dashed rgba(0,0,0,0.18);
+    }
+    .wrap-spine-text {
+      position: relative;
+      z-index: 3;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: var(--book-heading-font);
+      font-weight: 700;
+      font-size: 10pt;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-height: 82%;
+    }
+
     /* Print Container (Hidden on screen, shown on Print/PDF) */
     #print-container { display: none; }
 
@@ -783,7 +926,7 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
-      .topbar, .subtoolbar, .stage, .popover, .progress-bar-wrap, #measure-sandbox { display: none !important; }
+      .topbar, .subtoolbar, .mode-bar, .status-banner, .stage, .popover, .modal-backdrop, .progress-bar-wrap, #measure-sandbox { display: none !important; }
       .qr-test-link, .edit-controls, .qr-pending-hint, .qr-pending-action, .memory-card-actions { display: none !important; }
       .qr-pending {
         background: rgba(255,255,255,0.9) !important;
@@ -808,6 +951,20 @@
         break-inside: avoid;
         margin: 0 !important;
         overflow: hidden !important;
+      }
+      #print-container.wrap-cover-mode {
+        width: var(--wrap-w, 310mm) !important;
+      }
+      #print-container .wrap-cover-spread {
+        width: var(--wrap-w, 310mm) !important;
+        height: var(--page-h) !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+      #print-container .wrap-cover-spread .a5-page {
+        page-break-after: auto !important;
+        break-after: auto !important;
+        flex: 0 0 var(--page-w) !important;
       }
       #print-container .a5-page:last-child {
         page-break-after: auto;
@@ -844,6 +1001,47 @@
       <button class="btn btn-primary" id="btn-print">Print / Save A5 PDF</button>
     </div>
   </header>
+
+  <!-- Client Session Banner Bar (visible only in /s/<id> Client Session Mode) -->
+  <div class="mode-bar" id="client-session-bar">
+    <div class="mode-bar-left">
+      <strong id="client-welcome-text">Welcome!</strong>
+      <span class="budget-pill" id="client-budget-pill">0 / 350 pages</span>
+      <span id="client-note-text" style="opacity:0.9; font-size:12px;"></span>
+    </div>
+    <div class="mode-bar-right">
+      <button class="mode-btn" id="btn-open-export-guide">📖 How to Export Chat</button>
+      <button class="mode-btn solid" id="btn-open-submit-modal">✓ Review &amp; Submit Book</button>
+    </div>
+  </div>
+
+  <!-- Admin Print-Shop Bar (visible only in /?adminOrder=<id> Admin Print Mode) -->
+  <div class="mode-bar admin-bar" id="admin-print-bar">
+    <div class="mode-bar-left">
+      <a class="mode-btn" href="/admin">&larr; Admin</a>
+      <strong id="admin-order-label">Admin Print Studio</strong>
+      <span class="budget-pill" id="admin-spine-pill">Spine: 12.0 mm</span>
+    </div>
+    <div class="mode-bar-right">
+      <select class="mode-select" id="admin-pad-select" title="Bookbinding page-count padding">
+        <option value="1">No Padding</option>
+        <option value="2" selected>Pad to Even (×2)</option>
+        <option value="4">Pad to Signature (×4)</option>
+      </select>
+      <select class="mode-select" id="admin-paper-gsm" title="Paper thickness for spine width">
+        <option value="0.10">80gsm (0.10mm/leaf)</option>
+        <option value="0.12" selected>100gsm (0.12mm/leaf)</option>
+        <option value="0.14">120gsm (0.14mm/leaf)</option>
+      </select>
+      <label style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; cursor:pointer;">
+        <input type="checkbox" id="admin-hardcover-chk" />
+        Hardcover (+3mm)
+      </label>
+      <button class="mode-btn" id="btn-admin-print-interior">Interior PDF</button>
+      <button class="mode-btn" id="btn-admin-print-wrap-cover">Wrap Cover + Spine PDF</button>
+      <button class="mode-btn solid" id="btn-admin-print-full">Full Digital PDF</button>
+    </div>
+  </div>
 
   <!-- Chat Sub-Toolbar -->
   <div class="subtoolbar" id="chat-subtoolbar">
@@ -1177,6 +1375,94 @@
   <!-- Print Container -->
   <div id="print-container"></div>
 
+  <!-- MODAL: Step-by-Step Chat Export Guide -->
+  <div class="modal-backdrop" id="modal-export-guide">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">How to Export Your Chat (.zip)</h3>
+        <button class="close-btn" id="btn-close-export-guide">&times;</button>
+      </div>
+      <div class="guide-tabs" id="guide-tabs">
+        <button class="guide-tab active" data-guide="ig">Instagram</button>
+        <button class="guide-tab" data-guide="wa-ios">WhatsApp (iPhone)</button>
+        <button class="guide-tab" data-guide="wa-and">WhatsApp (Android)</button>
+      </div>
+      <div id="guide-body-ig">
+        <ol class="guide-steps">
+          <li>Open Instagram → go to your Profile → tap <strong>Menu (☰)</strong> → <strong>Accounts Center</strong>.</li>
+          <li>Tap <strong>Your information and permissions</strong> → <strong>Download your information</strong> → <strong>Download or transfer information</strong>.</li>
+          <li>Select your Instagram account → choose <strong>Some of your information</strong> → check <strong>Messages</strong> only.</li>
+          <li>Choose <strong>Download to device</strong>, set Date range to <strong>All time</strong> (or your preferred range), and Format to <strong>HTML</strong> or <strong>JSON</strong>.</li>
+          <li>When Meta emails you the <strong>.zip</strong> download link (usually 5–20 mins), download the ZIP and click <strong>Import ZIP / Chat</strong> at the top of this page!</li>
+        </ol>
+      </div>
+      <div id="guide-body-wa-ios" style="display:none;">
+        <ol class="guide-steps">
+          <li>Open WhatsApp on your iPhone and open the conversation you want to print.</li>
+          <li>Tap the <strong>contact or group name</strong> at the top → scroll down and tap <strong>Export Chat</strong>.</li>
+          <li>Choose <strong>Attach Media</strong> (so photos, videos &amp; voice notes are included inside the ZIP!).</li>
+          <li>Save the exported <strong>.zip</strong> file to Files / AirDrop to your laptop, then click <strong>Import ZIP / Chat</strong> above.</li>
+        </ol>
+      </div>
+      <div id="guide-body-wa-and" style="display:none;">
+        <ol class="guide-steps">
+          <li>Open WhatsApp on Android and open the conversation you want to print.</li>
+          <li>Tap the <strong>three dots (⋮)</strong> at top right → <strong>More</strong> → <strong>Export chat</strong>.</li>
+          <li>Tap <strong>Include media</strong> so photos, voice notes, and videos are included.</li>
+          <li>Save or zip the exported folder (or upload the <strong>.txt</strong> file directly) using <strong>Import ZIP / Chat</strong> above.</li>
+        </ol>
+      </div>
+      <div class="guide-note">
+        <strong>Privacy &amp; Auto-Save:</strong> Your chat is parsed right in your browser and your progress auto-saves locally. Waiting on Instagram's email? Bookmark this link and come back anytime—your session stays open!
+      </div>
+      <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-primary" id="btn-guide-done">Got it, let's start!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Optional Session PIN Gate -->
+  <div class="modal-backdrop" id="modal-session-pin">
+    <div class="modal-card" style="max-width:400px; text-align:center;">
+      <h3 class="modal-title" id="pin-modal-title" style="margin-bottom:8px;">Enter Session PIN</h3>
+      <p style="font-size:13px; color:var(--muted); margin:0 0 14px;" id="pin-modal-sub">Enter the PIN sent with your private book link.</p>
+      <div id="pin-modal-err" style="display:none; color:#b91c1c; font-size:12px; margin-bottom:10px; font-weight:600;"></div>
+      <input type="password" id="pin-modal-input" placeholder="Enter PIN..." style="width:100%; padding:10px; text-align:center; font-size:18px; letter-spacing:0.2em; border:1px solid var(--border); border-radius:10px; margin-bottom:14px;" />
+      <button class="btn btn-primary" id="btn-unlock-pin" style="width:100%; justify-content:center;">Unlock My Book Session</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Client Review & Submit for Print -->
+  <div class="modal-backdrop" id="modal-submit-order">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Review &amp; Submit Book for Printing</h3>
+        <button class="close-btn" id="btn-close-submit-modal">&times;</button>
+      </div>
+      <div class="submit-summary" id="submit-summary-box"></div>
+      <div id="submit-over-warn" style="display:none; padding:10px 12px; border-radius:10px; background:#fffbeb; border:1px solid #fcd34d; color:#92400e; font-size:12.5px; margin-bottom:12px;"></div>
+      <label class="check-row"><input type="checkbox" class="submit-chk" /> <span>I checked my <strong>Front &amp; Back Cover</strong> titles, subtitle, and photos.</span></label>
+      <label class="check-row"><input type="checkbox" class="submit-chk" /> <span>I reviewed my chat pages, date interval, and hid any private messages I don't want printed.</span></label>
+      <label class="check-row"><input type="checkbox" class="submit-chk" /> <span>I'm ready to <strong>lock this session</strong> and submit my book for printing.</span></label>
+      <div style="margin-top:16px; display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+        <button class="btn" id="btn-cancel-submit">Keep Editing</button>
+        <button class="btn btn-primary" id="btn-confirm-submit" disabled>Lock &amp; Submit for Print</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Locked / Submitted Order Confirmation -->
+  <div class="modal-backdrop" id="modal-session-locked">
+    <div class="modal-card" style="max-width:480px; text-align:center;">
+      <div style="font-size:40px; margin-bottom:8px;">📖✨</div>
+      <h3 class="modal-title" id="locked-title" style="margin-bottom:8px;">Book Submitted for Printing!</h3>
+      <p style="font-size:13.5px; color:var(--muted); line-height:1.6;" id="locked-body"></p>
+      <div class="guide-note" style="text-align:left;">
+        <strong>What happens next:</strong> We'll inspect your layout, print and bind your keepsake book, and wipe your private chat text after delivery while keeping your scannable video &amp; voice-note QR links active. Need a last-minute change? Just message us to reopen your session!
+      </div>
+    </div>
+  </div>
+
   <script>
     /* ============================================================
        1. UTILITIES & QR CODE GENERATOR
@@ -1330,10 +1616,42 @@
     }
 
     /* ============================================================
+       1A. MODE DETECTION (STANDALONE vs CLIENT SESSION vs ADMIN PRINT)
+       ============================================================ */
+    const appMode = (() => {
+      const path = window.location.pathname || '/';
+      const params = new URLSearchParams(window.location.search || '');
+      const sMatch = path.match(/^\/s\/([a-zA-Z0-9_-]+)\/?$/);
+      const sessionId = (sMatch && sMatch[1]) || params.get('session') || '';
+      const adminOrderId = params.get('adminOrder') || '';
+      if (adminOrderId) {
+        return {
+          mode: 'admin',
+          orderId: adminOrderId.replace(/[^a-zA-Z0-9_-]/g, ''),
+          adminSecret: sessionStorage.getItem('cb_admin_secret') || '',
+          session: null,
+          manifest: null
+        };
+      }
+      if (sessionId) {
+        const cleanSid = sessionId.replace(/[^a-zA-Z0-9_-]/g, '');
+        return {
+          mode: 'client',
+          sessionId: cleanSid,
+          pin: sessionStorage.getItem('cb_session_pin_' + cleanSid) || '',
+          session: null
+        };
+      }
+      return { mode: 'standalone' };
+    })();
+
+    /* ============================================================
        1B. INDEXEDDB PERSISTENCE (SAVES PROGRESS, EDITS & MEDIA BLOBS)
        ============================================================ */
     const ProjectStore = (() => {
-      const DB_NAME = 'chatbook_studio_v1';
+      const DB_NAME = appMode.mode === 'client'
+        ? `chatbook_studio_s_${appMode.sessionId}`
+        : 'chatbook_studio_v1';
       const DB_VERSION = 1;
       let dbPromise = null;
 
@@ -1356,6 +1674,7 @@
       }
 
       async function saveState(snapshot) {
+        if (appMode.mode === 'admin') return false;
         const db = await open();
         return new Promise((resolve, reject) => {
           const tx = db.transaction('meta', 'readwrite');
@@ -1376,7 +1695,7 @@
       }
 
       async function putBlob(key, blob) {
-        if (!blob) return;
+        if (!blob || appMode.mode === 'admin') return;
         const db = await open();
         return new Promise((resolve, reject) => {
           const tx = db.transaction('blobs', 'readwrite');
@@ -1387,7 +1706,7 @@
       }
 
       async function putBlobsBatch(pairs) {
-        if (!pairs || !pairs.length) return;
+        if (!pairs || !pairs.length || appMode.mode === 'admin') return;
         const db = await open();
         return new Promise((resolve, reject) => {
           const tx = db.transaction('blobs', 'readwrite');
@@ -1637,7 +1956,7 @@
     }
 
     async function saveProjectStateNow() {
-      if (isRestoringProject) return;
+      if (isRestoringProject || appMode.mode === 'admin') return;
       try {
         setSaveStatus('Saving...', 'saving');
         await ProjectStore.saveState(buildProjectSnapshot());
@@ -1653,6 +1972,7 @@
     }, 650);
 
     async function saveAssetBlobSafe(key, blob) {
+      if (appMode.mode === 'admin') return;
       try {
         if (blob) await ProjectStore.putBlob(key, blob);
         else await ProjectStore.deleteBlob(key);
@@ -1777,9 +2097,9 @@
     ];
 
     const PAGE_SIZES = {
-      a5: { w: '148mm', h: '210mm', cssSize: 'A5 portrait' },
-      a4: { w: '210mm', h: '297mm', cssSize: 'A4 portrait' },
-      letter: { w: '215.9mm', h: '279.4mm', cssSize: 'letter portrait' }
+      a5: { w: '148mm', h: '210mm', wMm: 148, hMm: 210, cssSize: 'A5 portrait' },
+      a4: { w: '210mm', h: '297mm', wMm: 210, hMm: 297, cssSize: 'A4 portrait' },
+      letter: { w: '215.9mm', h: '279.4mm', wMm: 215.9, hMm: 279.4, cssSize: 'letter portrait' }
     };
 
     /* Decorative Floral & Edge/Margin SVG Patterns (crisp 300+ DPI vector, viewBox 148x210) */
@@ -3332,6 +3652,7 @@
           `${msgs.length.toLocaleString()} messages • ${state.pages.length} chat page${state.pages.length === 1 ? '' : 's'}`;
         document.getElementById('page-jump-input').max = String(state.pages.length);
         renderSpread();
+        updateModeIndicators();
         return;
       }
 
@@ -3419,6 +3740,7 @@
       document.getElementById('page-jump-input').max = String(state.pages.length);
 
       renderSpread();
+      updateModeIndicators();
     }
 
     function applyPageBackground(bgLayer) {
@@ -3789,6 +4111,7 @@
       document.getElementById('memories-layout-select').value = String(state.memories.perPage || 4);
       document.getElementById('include-memories-pages').checked = state.memories.enabled !== false;
       renderMemoriesSpread();
+      updateModeIndicators();
     }
 
     function syncCoverControls() {
@@ -4410,39 +4733,123 @@
       document.getElementById('btn-mem-prev').disabled = state.memories.spreadIndex <= 0;
       document.getElementById('btn-mem-next').disabled = rightIdx + 1 >= memPages.length;
       document.getElementById('btn-clear-memories').style.display = state.memories.items.length ? 'inline-flex' : 'none';
+      updateModeIndicators();
     }
 
     /* ============================================================
        9. PRINT / SAVE FULL-BLEED PDF & MEDIA PACK EXPORT (CHUNKED)
        ============================================================ */
-    async function printBook() {
-      // Ensure any background async pagination finishes before building print pages
+    async function printBook(opts) {
+      const mode = (opts && typeof opts === 'object' && typeof opts.mode === 'string')
+        ? opts.mode
+        : 'full';
+      const container = document.getElementById('print-container');
+      container.innerHTML = '';
+      container.classList.remove('wrap-cover-mode');
+
+      // Ensure any background async pagination finishes before calculating spine or building pages
       await activePaginationPromise;
 
-      // Upload any pending dedication video, memory videos, or chat videos/voice notes first
-      if (state.dedication.videoFile && !state.dedication.videoUrl) {
-        await uploadDedicationVideo(state.dedication.videoFile);
+      // Special Print-Shop Export: Wrap-Around Cover Spread (Back + Spine + Front)
+      if (mode === 'wrap-cover') {
+        const spec = PAGE_SIZES[state.design.pageSize] || PAGE_SIZES.a5;
+        const spineInfo = calcSpineInfo();
+        const spineMm = Number(spineInfo.spineMm.toFixed(2));
+        const wrapWMm = Number((spec.wMm * 2 + spineMm).toFixed(2));
+
+        document.documentElement.style.setProperty('--wrap-w', `${wrapWMm}mm`);
+        document.documentElement.style.setProperty('--spine-w', `${spineMm}mm`);
+        const dynStyle = document.getElementById('dynamic-print-page');
+        if (dynStyle) {
+          dynStyle.textContent = `@page { size: ${wrapWMm}mm ${spec.hMm}mm; margin: 0; }`;
+        }
+
+        container.classList.add('wrap-cover-mode');
+        const spread = document.createElement('div');
+        spread.className = 'wrap-cover-spread';
+
+        // Left panel = Back Cover
+        spread.appendChild(buildCoverPrintPage(state.cover.back, true));
+
+        // Center panel = Calculated Spine matching Front Cover theme
+        const spineEl = document.createElement('div');
+        spineEl.className = 'wrap-cover-spine';
+        const frontPreset = COVER_PRESETS[state.cover.front.preset] || COVER_PRESETS[0];
+        if (state.cover.front.bgUrl) {
+          const spBg = document.createElement('img');
+          spBg.className = 'page-bg-img';
+          spBg.src = state.cover.front.bgUrl;
+          spBg.alt = '';
+          spineEl.appendChild(spBg);
+        } else {
+          spineEl.style.background = frontPreset.bg;
+        }
+        if (state.cover.front.wash > 0) {
+          const spOverlay = document.createElement('div');
+          spOverlay.className = 'cover-overlay';
+          spOverlay.style.background = `rgba(255,255,255,${state.cover.front.wash / 100})`;
+          spineEl.appendChild(spOverlay);
+        }
+        spineEl.style.color = state.cover.front.textColor;
+
+        const spineText = document.createElement('div');
+        spineText.className = 'wrap-spine-text';
+        spineText.style.fontSize = spineMm < 8 ? '6.5pt' : spineMm < 12 ? '8pt' : '9.5pt';
+        spineText.textContent = state.cover.front.title || 'ChatBook Studio';
+        spineEl.appendChild(spineText);
+        spread.appendChild(spineEl);
+
+        // Right panel = Front Cover
+        spread.appendChild(buildCoverPrintPage(state.cover.front, false));
+        container.appendChild(spread);
+
+        const imgs = [...container.querySelectorAll('img')];
+        await Promise.race([
+          Promise.all(
+            imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => { img.onload = res; img.onerror = res; }))
+          ),
+          new Promise(res => setTimeout(res, 2000))
+        ]);
+
+        showBanner(
+          `Wrap-Around Cover PDF ready (${wrapWMm}mm × ${spec.hMm}mm • Spine ${spineMm.toFixed(1)}mm for ${spineInfo.paddedInterior} interior pages). Choose "Save as PDF", Margins: None, Background graphics: ON.`,
+          'info'
+        );
+        window.print();
+        return;
       }
-      if (state.design.autoUploadR2) {
-        if (!state.r2Available) await checkCloudStatus();
-        if (state.r2Available) {
-          await uploadAllMediaToR2();
-          if (state.memories.enabled && state.memories.items.some(x => x.type === 'video' && !x.cloudUrl)) {
-            await uploadMemoryVideosToR2();
+
+      // Restore portrait @page rule in case a wrap-cover print ran previously
+      applyPageSize(state.design.pageSize || 'a5');
+
+      // Upload any pending dedication video, memory videos, or chat videos/voice notes first (non-admin)
+      if (appMode.mode !== 'admin') {
+        if (state.dedication.videoFile && !state.dedication.videoUrl) {
+          await uploadDedicationVideo(state.dedication.videoFile);
+        }
+        if (state.design.autoUploadR2) {
+          if (!state.r2Available) await checkCloudStatus();
+          if (state.r2Available) {
+            await uploadAllMediaToR2();
+            if (state.memories.enabled && state.memories.items.some(x => x.type === 'video' && !x.cloudUrl)) {
+              await uploadMemoryVideosToR2();
+            }
           }
         }
       }
 
-      const container = document.getElementById('print-container');
-      container.innerHTML = '';
       showProgress('Preparing pages for print...', 5);
 
       const dedFrameSvg = (state.design.applyFrameDedication && state.design.frameId !== 'none')
         ? getFrameSvg(state.design.frameId)
         : '';
 
-      // 1. Front Cover
-      container.appendChild(buildCoverPrintPage(state.cover.front, false));
+      // 1. Front Cover (skipped in Interior Print-Shop mode)
+      if (mode !== 'interior') {
+        container.appendChild(buildCoverPrintPage(state.cover.front, false));
+      }
+
+      let interiorCount = 0;
 
       // 2. Dedication Page (preserves Blank/Lined/Dotted style, text, AND optional sweet Video QR!)
       const dedPage = document.createElement('div');
@@ -4486,6 +4893,7 @@
 
       dedPage.appendChild(dedSheet);
       container.appendChild(dedPage);
+      interiorCount++;
 
       // 3. Chat Pages (chunked across animation frames so 600+ page books never freeze Chrome!)
       const totalPages = state.pages.length;
@@ -4497,6 +4905,7 @@
           frag.appendChild(buildPageElement(state.pages[p], p + 1, '', false));
         }
         container.appendChild(frag);
+        interiorCount += (end - i);
         if (totalPages > 40) {
           showProgress(`Building print pages (${end}/${totalPages})...`, 10 + Math.round((end / totalPages) * 85));
           await nextFrame();
@@ -4519,6 +4928,7 @@
         extraBody.textContent = document.getElementById('extra-page-text').value;
         extra.appendChild(extraBody);
         container.appendChild(extra);
+        interiorCount++;
       }
 
       // 5. Memories Scrapbook Pages (scattered photos & video QR Polaroids)
@@ -4528,11 +4938,28 @@
           container.appendChild(
             buildMemoriesPageElement(chunk, idx, memPages.length, { interactive: false })
           );
+          interiorCount++;
         });
       }
 
-      // 6. Back Cover
-      if (state.cover.includeBack) {
+      // 5B. Bookbinding Page Padding (Interior Print-Shop mode only)
+      let padAdded = 0;
+      if (mode === 'interior') {
+        const padMultiple = Number(document.getElementById('admin-pad-select')?.value) || 1;
+        if (padMultiple > 1) {
+          while (interiorCount % padMultiple !== 0) {
+            const padPage = document.createElement('div');
+            padPage.className = 'a5-page';
+            padPage.style.background = '#ffffff';
+            container.appendChild(padPage);
+            interiorCount++;
+            padAdded++;
+          }
+        }
+      }
+
+      // 6. Back Cover (skipped in Interior Print-Shop mode)
+      if (mode !== 'interior' && state.cover.includeBack) {
         container.appendChild(buildCoverPrintPage(state.cover.back, true));
       }
 
@@ -4546,12 +4973,22 @@
       ]);
 
       hideProgress();
-      showBanner('Print Tip: Choose "Save as PDF", set Margins to "None", and enable "Background graphics" for edge-to-edge full-bleed pages.', 'info');
+      if (mode === 'interior') {
+        showBanner(
+          `Interior PDF ready (${interiorCount} pages${padAdded ? `, including ${padAdded} blank binding pad page${padAdded === 1 ? '' : 's'}` : ''}). Choose "Save as PDF", Margins: None, Background graphics: ON.`,
+          'info'
+        );
+      } else {
+        showBanner('Print Tip: Choose "Save as PDF", set Margins to "None", and enable "Background graphics" for edge-to-edge full-bleed pages.', 'info');
+      }
       window.print();
     }
 
     window.addEventListener('afterprint', () => {
-      document.getElementById('print-container').innerHTML = '';
+      const container = document.getElementById('print-container');
+      container.innerHTML = '';
+      container.classList.remove('wrap-cover-mode');
+      applyPageSize(state.design.pageSize || 'a5');
     });
 
     async function exportMediaPack() {
@@ -4818,7 +5255,7 @@
     document.getElementById('cover-title').oninput = e => { getActiveCover().title = e.target.value; scheduleAutoSave(); };
     document.getElementById('cover-subtitle').oninput = e => { getActiveCover().subtitle = e.target.value; scheduleAutoSave(); };
     document.getElementById('cover-blurb').oninput = e => { getActiveCover().blurb = e.target.value; scheduleAutoSave(); };
-    document.getElementById('include-back-cover').onchange = e => { state.cover.includeBack = e.target.checked; scheduleAutoSave(); };
+    document.getElementById('include-back-cover').onchange = e => { state.cover.includeBack = e.target.checked; updateModeIndicators(); scheduleAutoSave(); };
     document.getElementById('btn-match-front-cover').onclick = async () => {
       state.cover.back.preset = state.cover.front.preset;
       state.cover.back.bgUrl = state.cover.front.bgUrl;
@@ -4881,7 +5318,7 @@
     });
     document.getElementById('dedication-text').oninput = e => { state.dedication.front = e.target.value; scheduleAutoSave(); };
     document.getElementById('extra-page-text').oninput = e => { state.dedication.back = e.target.value; scheduleAutoSave(); };
-    document.getElementById('include-extra-page').onchange = e => { state.dedication.includeExtra = e.target.checked; scheduleAutoSave(); };
+    document.getElementById('include-extra-page').onchange = e => { state.dedication.includeExtra = e.target.checked; updateModeIndicators(); scheduleAutoSave(); };
     document.getElementById('ded-paper-style').onchange = e => {
       if (state.dedication.activeTab === 'front') {
         state.dedication.frontStyle = e.target.value;
@@ -4954,6 +5391,7 @@
     };
     document.getElementById('include-memories-pages').onchange = e => {
       state.memories.enabled = e.target.checked;
+      updateModeIndicators();
       scheduleAutoSave();
     };
     document.getElementById('btn-shuffle-memories').onclick = () => {
@@ -5070,6 +5508,7 @@
       document.getElementById('memories-layout-select').value = String(state.memories.perPage || 4);
       document.getElementById('include-memories-pages').checked = state.memories.enabled !== false;
       renderMemoriesSpread();
+      updateModeIndicators();
     }
 
     async function indexSavedSourceZipInBackground() {
@@ -5274,15 +5713,847 @@
       showBanner('Started a fresh book. Saved progress has been cleared.', 'info');
     }
 
-    // Initialize: restore saved book from IndexedDB if present, otherwise load sample chat
+    /* ============================================================
+       12. CLIENT SESSION MODE & ADMIN PRINT-SHOP MODE
+       ============================================================ */
+    function getBookPageBreakdown() {
+      const chatPages = Math.max(1, state.pages.length || 0);
+      const dedicationPages = 1;
+      const extraPages = state.dedication.includeExtra ? 1 : 0;
+      const memoriesPages = (state.memories.enabled && state.memories.items.length > 0)
+        ? getMemoriesPages().length
+        : 0;
+      const interiorPages = dedicationPages + chatPages + extraPages + memoriesPages;
+      const coverPages = state.cover.includeBack ? 2 : 1;
+      const totalBookPages = interiorPages + coverPages;
+      return {
+        chatPages,
+        dedicationPages,
+        extraPages,
+        memoriesPages,
+        interiorPages,
+        coverPages,
+        totalBookPages
+      };
+    }
+
+    function calcSpineInfo() {
+      const bd = getBookPageBreakdown();
+      const padSelect = document.getElementById('admin-pad-select');
+      const gsmSelect = document.getElementById('admin-paper-gsm');
+      const hcChk = document.getElementById('admin-hardcover-chk');
+
+      const padMultiple = padSelect ? (Number(padSelect.value) || 1) : 2;
+      const leafMm = gsmSelect ? (Number(gsmSelect.value) || 0.12) : 0.12;
+      const hardcover = hcChk ? Boolean(hcChk.checked) : false;
+
+      let paddedInterior = bd.interiorPages;
+      let padAdded = 0;
+      if (padMultiple > 1 && paddedInterior % padMultiple !== 0) {
+        padAdded = padMultiple - (paddedInterior % padMultiple);
+        paddedInterior += padAdded;
+      }
+      const leaves = paddedInterior / 2;
+      const spineMm = Math.max(4, leaves * leafMm + (hardcover ? 3.0 : 0));
+      return {
+        ...bd,
+        padMultiple,
+        padAdded,
+        paddedInterior,
+        leafMm,
+        hardcover,
+        spineMm
+      };
+    }
+
+    function updateModeIndicators() {
+      if (appMode.mode === 'client' && appMode.session) {
+        const bd = getBookPageBreakdown();
+        const maxPages = Number(appMode.session.maxPages) || 350;
+        const pill = document.getElementById('client-budget-pill');
+        if (pill) {
+          const over = bd.totalBookPages > maxPages;
+          pill.textContent = over
+            ? `${bd.totalBookPages} / ${maxPages} pages (+${bd.totalBookPages - maxPages} over)`
+            : `${bd.totalBookPages} / ${maxPages} pages`;
+          pill.className = `budget-pill ${over ? 'over' : 'ok'}`;
+        }
+      }
+      if (appMode.mode === 'admin') {
+        const info = calcSpineInfo();
+        const pill = document.getElementById('admin-spine-pill');
+        if (pill) {
+          pill.textContent = `${info.paddedInterior} interior p${info.padAdded ? ` (+${info.padAdded} pad)` : ''} • Spine: ${info.spineMm.toFixed(1)} mm`;
+        }
+      }
+    }
+
+    function showLockedModal(title, bodyText) {
+      document.getElementById('locked-title').textContent = title;
+      document.getElementById('locked-body').textContent = bodyText;
+      document.getElementById('modal-session-locked').classList.add('open');
+    }
+
+    function wireExportGuideModal() {
+      const modal = document.getElementById('modal-export-guide');
+      const openBtn = document.getElementById('btn-open-export-guide');
+      const closeBtn = document.getElementById('btn-close-export-guide');
+      const doneBtn = document.getElementById('btn-guide-done');
+
+      if (openBtn) openBtn.onclick = () => modal.classList.add('open');
+      if (closeBtn) closeBtn.onclick = () => modal.classList.remove('open');
+      if (doneBtn) doneBtn.onclick = () => modal.classList.remove('open');
+      if (modal) {
+        modal.addEventListener('click', e => {
+          if (e.target === modal) modal.classList.remove('open');
+        });
+      }
+
+      document.querySelectorAll('#guide-tabs .guide-tab').forEach(tab => {
+        tab.onclick = () => {
+          document.querySelectorAll('#guide-tabs .guide-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          const key = tab.dataset.guide;
+          document.getElementById('guide-body-ig').style.display = key === 'ig' ? 'block' : 'none';
+          document.getElementById('guide-body-wa-ios').style.display = key === 'wa-ios' ? 'block' : 'none';
+          document.getElementById('guide-body-wa-and').style.display = key === 'wa-and' ? 'block' : 'none';
+        };
+      });
+    }
+
+    function clientSessionHeaders() {
+      const h = {};
+      if (appMode.pin) h['x-session-pin'] = appMode.pin;
+      return h;
+    }
+
+    async function fetchBlobFallback(idbKey, blobUrl) {
+      try {
+        const b = await ProjectStore.getBlob(idbKey);
+        if (b) return b;
+      } catch (e) {}
+      if (blobUrl && blobUrl.startsWith('blob:')) {
+        try {
+          const r = await fetch(blobUrl);
+          if (r.ok) return await r.blob();
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function guessExtFromBlob(blob, fallbackName) {
+      const m = String(fallbackName || '').match(/\.([a-zA-Z0-9]{2,5})$/);
+      if (m) return m[1].toLowerCase();
+      const t = (blob && blob.type) || '';
+      if (t.includes('png')) return 'png';
+      if (t.includes('webp')) return 'webp';
+      if (t.includes('gif')) return 'gif';
+      return 'jpg';
+    }
+
+    async function openSubmitModal() {
+      await activePaginationPromise;
+      const modal = document.getElementById('modal-submit-order');
+      const summaryBox = document.getElementById('submit-summary-box');
+      const warnBox = document.getElementById('submit-over-warn');
+      const session = appMode.session || {};
+      const bd = getBookPageBreakdown();
+      const filtered = getFilteredMessages();
+      const maxPages = Number(session.maxPages) || 350;
+
+      let qrReadyCount = 0;
+      filtered.forEach(m => {
+        if ((m.mediaType === 'video' || m.mediaType === 'audio') && (getQrUrlForMessage(m) || getMediaEntry(m))) {
+          qrReadyCount++;
+        }
+      });
+      if (state.dedication.videoUrl || state.dedication.videoFile) qrReadyCount++;
+      if (state.memories.enabled) {
+        state.memories.items.forEach(it => {
+          if (it.type === 'video' && (it.cloudUrl || (state.memoryBlobs[it.id] && state.memoryBlobs[it.id].fileBlob))) {
+            qrReadyCount++;
+          }
+        });
+      }
+
+      summaryBox.innerHTML = '';
+      const rows = [
+        ['Order', `${session.orderCode || '—'} (${session.tierName || 'Book'})`],
+        ['Client', session.clientName || '—'],
+        ['Front Cover Title', state.cover.front.title || '(Untitled)'],
+        ['Messages Included', filtered.length.toLocaleString()],
+        ['Total Book Pages', `${bd.totalBookPages} pages (${bd.chatPages} chat + ${bd.memoriesPages} memories + cover/dedication)`],
+        ['Package Limit', `${maxPages} pages`],
+        ['Scannable Video / Voice QRs', String(qrReadyCount)]
+      ];
+      rows.forEach(([k, v]) => {
+        const r = document.createElement('div');
+        r.className = 'submit-row';
+        const lk = document.createElement('span');
+        lk.textContent = k;
+        const lv = document.createElement('strong');
+        lv.textContent = v;
+        r.appendChild(lk);
+        r.appendChild(lv);
+        summaryBox.appendChild(r);
+      });
+
+      const warnings = [];
+      if (!state.hasImportedChat) {
+        warnings.push('You have not imported your own chat ZIP yet — this currently shows the sample preview chat.');
+      }
+      if (bd.totalBookPages > maxPages) {
+        warnings.push(
+          `Your book is ${bd.totalBookPages - maxPages} page(s) over your ${session.tierName || 'package'} limit (${maxPages} pages). You can narrow your Date Interval or choose 2 Columns / 6.5pt font, or submit anyway and we will confirm any upgrade before printing.`
+        );
+      }
+      if (warnings.length) {
+        warnBox.style.display = 'block';
+        warnBox.textContent = warnings.join(' ');
+      } else {
+        warnBox.style.display = 'none';
+        warnBox.textContent = '';
+      }
+
+      const checks = [...document.querySelectorAll('#modal-submit-order .submit-chk')];
+      const confirmBtn = document.getElementById('btn-confirm-submit');
+      checks.forEach(c => { c.checked = false; });
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Lock & Submit for Print';
+      modal.classList.add('open');
+    }
+
+    async function submitClientOrder() {
+      const confirmBtn = document.getElementById('btn-confirm-submit');
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = 'Uploading & Submitting...';
+
+      try {
+        await activePaginationPromise;
+        showProgress('Preparing your book for submission...', 5);
+
+        // 1. Ensure all scannable video & voice-note QR files are uploaded to R2
+        if (state.dedication.videoFile && !state.dedication.videoUrl) {
+          await uploadDedicationVideo(state.dedication.videoFile);
+        }
+        if (!state.r2Available) await checkCloudStatus();
+        if (state.r2Available) {
+          await uploadAllMediaToR2();
+          if (state.memories.enabled && state.memories.items.some(x => x.type === 'video' && !x.cloudUrl)) {
+            await uploadMemoryVideosToR2();
+          }
+        }
+
+        const filteredMsgs = getFilteredMessages();
+        const bd = getBookPageBreakdown();
+
+        // 2. Gather private image assets (covers, custom bg, inline chat photos, memories photos/thumbs)
+        const uploadQueue = []; // { logicalKey, assetId, blob }
+        const assetMap = {};
+
+        async function enqueueAsset(logicalKey, baseAssetId, idbKey, blobUrl, directBlob, fallbackName) {
+          const blob = directBlob || await fetchBlobFallback(idbKey, blobUrl);
+          if (!blob) return '';
+          const ext = guessExtFromBlob(blob, fallbackName);
+          const assetId = `${baseAssetId}.${ext}`;
+          uploadQueue.push({ logicalKey, assetId, blob });
+          return assetId;
+        }
+
+        if (state.design.customBgUrl) {
+          await enqueueAsset('customBg', 'custom_bg', 'asset:customBg', state.design.customBgUrl, null, 'custom_bg.jpg');
+        }
+        if (state.cover.front.photoUrl) {
+          await enqueueAsset('cover_front_photo', 'cover_front_photo', 'asset:cover_front_photo', state.cover.front.photoUrl, null, 'front_photo.jpg');
+        }
+        if (state.cover.front.bgUrl) {
+          await enqueueAsset('cover_front_bg', 'cover_front_bg', 'asset:cover_front_bg', state.cover.front.bgUrl, null, 'front_bg.jpg');
+        }
+        if (state.cover.back.photoUrl) {
+          await enqueueAsset('cover_back_photo', 'cover_back_photo', 'asset:cover_back_photo', state.cover.back.photoUrl, null, 'back_photo.jpg');
+        }
+        if (state.cover.back.bgUrl) {
+          await enqueueAsset('cover_back_bg', 'cover_back_bg', 'asset:cover_back_bg', state.cover.back.bgUrl, null, 'back_bg.jpg');
+        }
+
+        // Chat inline photos (deduplicated by media key)
+        const photoKeyToAssetId = new Map();
+        let photoCounter = 0;
+        for (const m of filteredMsgs) {
+          if (m.mediaType !== 'photo' || m.inlineDataUrl) continue;
+          const key = m.mediaKey || m.mediaPath || m.mediaName;
+          if (!key) continue;
+          if (photoKeyToAssetId.has(key)) continue;
+          const entry = getMediaEntry(m);
+          const blob = (entry && entry.blob) || (entry && entry.url ? await fetchBlobFallback(`media:${key}`, entry.url) : null);
+          if (blob) {
+            photoCounter++;
+            const aid = await enqueueAsset(
+              `chat_photo_${photoCounter}`,
+              `chat_photo_${photoCounter}`,
+              '',
+              '',
+              blob,
+              (entry && entry.name) || m.mediaName || 'photo.jpg'
+            );
+            if (aid) photoKeyToAssetId.set(key, aid);
+          }
+        }
+
+        // Memories photos & video thumbnails
+        const memPhotoAssetMap = new Map();
+        const memThumbAssetMap = new Map();
+        if (state.memories.enabled && state.memories.items.length) {
+          for (let i = 0; i < state.memories.items.length; i++) {
+            const it = state.memories.items[i];
+            const mb = state.memoryBlobs[it.id] || {};
+            if (it.type === 'photo') {
+              const aid = await enqueueAsset(
+                `mem_photo_${i + 1}`,
+                `mem_photo_${i + 1}`,
+                `memory:${it.id}`,
+                it.url,
+                mb.fileBlob,
+                it.name
+              );
+              if (aid) memPhotoAssetMap.set(it.id, aid);
+            } else if (it.type === 'video') {
+              const tid = await enqueueAsset(
+                `mem_thumb_${i + 1}`,
+                `mem_thumb_${i + 1}`,
+                `memory_thumb:${it.id}`,
+                it.thumbUrl,
+                mb.thumbBlob,
+                'thumb.jpg'
+              );
+              if (tid) memThumbAssetMap.set(it.id, tid);
+            }
+          }
+        }
+
+        // Upload all private image assets concurrently (4 workers) to /api/session/<id>/assets
+        if (uploadQueue.length) {
+          let done = 0;
+          let cursor = 0;
+          const failedAssets = [];
+
+          async function uploadAssetWorker() {
+            while (cursor < uploadQueue.length) {
+              const item = uploadQueue[cursor++];
+              let ok = false;
+              for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+                try {
+                  const fd = new FormData();
+                  fd.append('file', item.blob, item.assetId);
+                  fd.append('assetId', item.assetId);
+                  const res = await fetch(`/api/session/${encodeURIComponent(appMode.sessionId)}/assets`, {
+                    method: 'POST',
+                    headers: clientSessionHeaders(),
+                    body: fd
+                  });
+                  const data = await res.json().catch(() => ({}));
+                  if (res.ok && data.assetId) {
+                    assetMap[item.logicalKey] = data.assetId;
+                    ok = true;
+                  } else if (res.status >= 400 && res.status < 500) {
+                    break;
+                  }
+                } catch (e) {}
+                if (!ok && attempt < 2) await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+              }
+              if (!ok) failedAssets.push(item.assetId);
+              done++;
+              showProgress(
+                `Uploading book photos securely (${done}/${uploadQueue.length})...`,
+                15 + Math.round((done / uploadQueue.length) * 70)
+              );
+            }
+          }
+
+          const workerCount = Math.min(4, uploadQueue.length);
+          await Promise.all(Array.from({ length: workerCount }, uploadAssetWorker));
+          if (failedAssets.length) {
+            throw new Error(`${failedAssets.length} photo(s) failed to upload. Please check your connection and try again.`);
+          }
+        }
+
+        showProgress('Locking & submitting your order...', 90);
+
+        // 3. Build clean print manifest JSON
+        let qrMediaCount = 0;
+        const serializedMessages = filteredMsgs.map(m => {
+          const copy = {
+            id: m.id,
+            ts: m.ts || 0,
+            date: m.date || '',
+            time: m.time || '',
+            sender: m.sender || '',
+            text: m.text || ''
+          };
+          if (m.reactions && m.reactions.length) copy.reactions = m.reactions;
+          if (m.shareUrl) copy.shareUrl = m.shareUrl;
+          if (m.shareType) copy.shareType = m.shareType;
+          if (m.shareCaption) copy.shareCaption = m.shareCaption;
+          if (m.mediaType) copy.mediaType = m.mediaType;
+          if (m.mediaName) copy.mediaName = m.mediaName;
+          if (m.inlineDataUrl) copy.inlineDataUrl = m.inlineDataUrl;
+
+          if (m.mediaType === 'photo') {
+            const key = m.mediaKey || m.mediaPath || m.mediaName;
+            const aid = key ? photoKeyToAssetId.get(key) : '';
+            if (aid) {
+              copy.photoAssetId = aid;
+              copy.mediaKey = aid;
+            }
+          } else if (m.mediaType === 'video' || m.mediaType === 'audio') {
+            const qr = getQrUrlForMessage(m);
+            if (qr) {
+              copy.cloudUrl = qr;
+              qrMediaCount++;
+            }
+          }
+          return copy;
+        });
+
+        if (state.dedication.videoUrl) qrMediaCount++;
+
+        const serializedMemories = {
+          enabled: state.memories.enabled !== false,
+          title: state.memories.title || 'Our Favorite Memories ✨',
+          perPage: Number(state.memories.perPage) || 4,
+          items: state.memories.items.map(it => {
+            if (it.type === 'video' && it.cloudUrl) qrMediaCount++;
+            return {
+              id: it.id,
+              type: it.type,
+              name: it.name,
+              caption: it.caption || '',
+              cloudUrl: it.cloudUrl || '',
+              photoAssetId: memPhotoAssetMap.get(it.id) || '',
+              thumbAssetId: memThumbAssetMap.get(it.id) || '',
+              angle: it.angle,
+              offsetX: it.offsetX,
+              offsetY: it.offsetY,
+              tapeAngle: it.tapeAngle,
+              tapeColor: it.tapeColor
+            };
+          })
+        };
+
+        const manifest = {
+          version: 1,
+          bookId: state.bookId,
+          sourceFileName: state.sourceFileName || '',
+          totalBookPages: bd.totalBookPages,
+          pageBreakdown: bd,
+          qrMediaCount,
+          design: {
+            bgPreset: state.design.bgPreset,
+            wash: state.design.wash,
+            frameId: state.design.frameId,
+            applyFrameDedication: state.design.applyFrameDedication,
+            pageSize: state.design.pageSize,
+            font: state.design.font,
+            fontSize: state.design.fontSize,
+            columns: state.design.columns,
+            bubbleStyle: state.design.bubbleStyle,
+            shareMode: state.design.shareMode,
+            hideUnavailableAtt: state.design.hideUnavailableAtt,
+            startDate: state.design.startDate,
+            endDate: state.design.endDate,
+            baseMediaUrl: state.design.baseMediaUrl
+          },
+          cover: {
+            includeBack: state.cover.includeBack !== false,
+            front: {
+              preset: state.cover.front.preset,
+              title: state.cover.front.title,
+              subtitle: state.cover.front.subtitle,
+              blurb: state.cover.front.blurb,
+              wash: state.cover.front.wash,
+              frameId: state.cover.front.frameId,
+              textColor: state.cover.front.textColor
+            },
+            back: {
+              preset: state.cover.back.preset,
+              title: state.cover.back.title,
+              subtitle: state.cover.back.subtitle,
+              blurb: state.cover.back.blurb,
+              wash: state.cover.back.wash,
+              frameId: state.cover.back.frameId,
+              textColor: state.cover.back.textColor
+            }
+          },
+          dedication: {
+            front: document.getElementById('dedication-text').value,
+            frontStyle: state.dedication.frontStyle,
+            back: document.getElementById('extra-page-text').value,
+            includeExtra: state.dedication.includeExtra !== false,
+            extraStyle: state.dedication.extraStyle,
+            videoName: state.dedication.videoName || '',
+            videoUrl: state.dedication.videoUrl || '',
+            videoCaption: state.dedication.videoCaption || ''
+          },
+          participants: state.participants,
+          messages: serializedMessages,
+          memories: serializedMemories,
+          assetMap
+        };
+
+        const submitRes = await fetch(`/api/session/${encodeURIComponent(appMode.sessionId)}/submit`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...clientSessionHeaders()
+          },
+          body: JSON.stringify(manifest)
+        });
+        const submitData = await submitRes.json().catch(() => ({}));
+        if (!submitRes.ok) {
+          throw new Error(submitData.error || `Submission failed (HTTP ${submitRes.status})`);
+        }
+
+        appMode.session = submitData.session || appMode.session;
+        document.getElementById('modal-submit-order').classList.remove('open');
+        showLockedModal(
+          `Order ${appMode.session.orderCode} Submitted!`,
+          `Thank you, ${appMode.session.clientName}! Your ${bd.totalBookPages}-page book (${serializedMessages.length.toLocaleString()} messages) has been locked and sent to our print studio.`
+        );
+      } catch (err) {
+        showBanner('Could not submit book: ' + err.message, 'err');
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Lock & Submit for Print';
+      } finally {
+        hideProgress();
+      }
+    }
+
+    async function initClientSession() {
+      document.body.classList.add('client-mode');
+      document.getElementById('client-session-bar').classList.add('show');
+      wireExportGuideModal();
+
+      // Wire submit modal buttons
+      const submitModal = document.getElementById('modal-submit-order');
+      const openSubmitBtn = document.getElementById('btn-open-submit-modal');
+      const closeSubmitBtn = document.getElementById('btn-close-submit-modal');
+      const cancelSubmitBtn = document.getElementById('btn-cancel-submit');
+      const confirmSubmitBtn = document.getElementById('btn-confirm-submit');
+
+      if (openSubmitBtn) openSubmitBtn.onclick = openSubmitModal;
+      if (closeSubmitBtn) closeSubmitBtn.onclick = () => submitModal.classList.remove('open');
+      if (cancelSubmitBtn) cancelSubmitBtn.onclick = () => submitModal.classList.remove('open');
+      if (submitModal) {
+        submitModal.addEventListener('click', e => {
+          if (e.target === submitModal) submitModal.classList.remove('open');
+        });
+      }
+      document.querySelectorAll('#modal-submit-order .submit-chk').forEach(chk => {
+        chk.onchange = () => {
+          const allChecked = [...document.querySelectorAll('#modal-submit-order .submit-chk')].every(c => c.checked);
+          confirmSubmitBtn.disabled = !allChecked;
+        };
+      });
+      if (confirmSubmitBtn) confirmSubmitBtn.onclick = submitClientOrder;
+
+      async function loadSessionFromServer() {
+        showProgress('Loading your private book session...', 20);
+        try {
+          const res = await fetch(`/api/session/${encodeURIComponent(appMode.sessionId)}`, {
+            headers: clientSessionHeaders(),
+            cache: 'no-store'
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok) {
+            hideProgress();
+            showLockedModal(
+              res.status === 410 ? 'Session Link Expired' : 'Session Unavailable',
+              data.error || 'This book session link is invalid or expired. Please contact us for a fresh link.'
+            );
+            return;
+          }
+
+          if (data.lockedByPin) {
+            hideProgress();
+            const pinModal = document.getElementById('modal-session-pin');
+            const pinErr = document.getElementById('pin-modal-err');
+            const pinInput = document.getElementById('pin-modal-input');
+            const unlockBtn = document.getElementById('btn-unlock-pin');
+
+            document.getElementById('pin-modal-title').textContent =
+              `Welcome, ${data.session?.clientName || 'Client'}`;
+            document.getElementById('pin-modal-sub').textContent =
+              `Enter the PIN for Order ${data.session?.orderCode || ''} to open your private book studio.`;
+            if (appMode.pin) {
+              pinErr.textContent = 'Incorrect PIN. Please try again.';
+              pinErr.style.display = 'block';
+              appMode.pin = '';
+              sessionStorage.removeItem('cb_session_pin_' + appMode.sessionId);
+            } else {
+              pinErr.style.display = 'none';
+            }
+            pinModal.classList.add('open');
+            pinInput.value = '';
+            pinInput.focus();
+
+            const tryUnlock = async () => {
+              const val = pinInput.value.trim();
+              if (!val) return;
+              appMode.pin = val;
+              sessionStorage.setItem('cb_session_pin_' + appMode.sessionId, val);
+              pinModal.classList.remove('open');
+              await loadSessionFromServer();
+            };
+            unlockBtn.onclick = tryUnlock;
+            pinInput.onkeydown = e => { if (e.key === 'Enter') tryUnlock(); };
+            return;
+          }
+
+          const session = data.session;
+          appMode.session = session;
+
+          document.getElementById('client-welcome-text').textContent =
+            `Welcome, ${session.clientName} • Order ${session.orderCode}`;
+          const noteEl = document.getElementById('client-note-text');
+          if (noteEl) noteEl.textContent = session.notesForClient ? `• ${session.notesForClient}` : '';
+
+          if (session.status === 'submitted' || session.status === 'printed' || session.status === 'purged') {
+            hideProgress();
+            const when = session.submittedAt ? new Date(session.submittedAt).toLocaleString() : '';
+            showLockedModal(
+              session.status === 'printed' ? `Order ${session.orderCode} Printed!` : `Order ${session.orderCode} Submitted!`,
+              `Your ${session.submittedPages || ''}-page book was submitted${when ? ` on ${when}` : ''} and is locked for printing.`
+            );
+            return;
+          }
+
+          state.bookId = session.bookId || `book_${session.sessionId}`;
+
+          const restored = await restoreSavedProject();
+          if (!restored) {
+            loadSampleChat();
+          }
+          // Always pin bookId to this client's session bookId so QR media stays grouped cleanly
+          state.bookId = session.bookId || state.bookId;
+          updateModeIndicators();
+
+          if (!state.hasImportedChat) {
+            document.getElementById('modal-export-guide').classList.add('open');
+          }
+        } catch (err) {
+          showLockedModal('Connection Error', 'Could not reach the server to load your session. Please refresh and try again.');
+        } finally {
+          hideProgress();
+        }
+      }
+
+      await loadSessionFromServer();
+    }
+
+    async function initAdminOrderMode() {
+      document.getElementById('admin-print-bar').classList.add('show');
+      setSaveStatus('Admin Print Mode', 'saved');
+
+      document.getElementById('admin-pad-select').onchange = updateModeIndicators;
+      document.getElementById('admin-paper-gsm').onchange = updateModeIndicators;
+      document.getElementById('admin-hardcover-chk').onchange = updateModeIndicators;
+      document.getElementById('btn-admin-print-interior').onclick = () => printBook({ mode: 'interior' });
+      document.getElementById('btn-admin-print-wrap-cover').onclick = () => printBook({ mode: 'wrap-cover' });
+      document.getElementById('btn-admin-print-full').onclick = () => printBook({ mode: 'full' });
+
+      if (!appMode.adminSecret) {
+        const entered = prompt('Enter Admin Passcode to open this submitted print order:');
+        if (entered && entered.trim()) {
+          appMode.adminSecret = entered.trim();
+          sessionStorage.setItem('cb_admin_secret', appMode.adminSecret);
+        } else {
+          showBanner('Admin passcode required to load this order. Open it from /admin or refresh to enter your passcode.', 'err');
+          return;
+        }
+      }
+
+      showProgress('Loading submitted client order...', 15);
+      isRestoringProject = true;
+      try {
+        const res = await fetch(`/api/admin/orders/${encodeURIComponent(appMode.orderId)}`, {
+          headers: { Authorization: `Bearer ${appMode.adminSecret}` },
+          cache: 'no-store'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          sessionStorage.removeItem('cb_admin_secret');
+          showBanner('Invalid Admin Passcode. Return to /admin to sign in again.', 'err');
+          return;
+        }
+        if (!res.ok || !data.manifest) {
+          showBanner(data.error || `Failed to load order (HTTP ${res.status})`, 'err');
+          return;
+        }
+
+        const session = data.session;
+        const manifest = data.manifest;
+        appMode.session = session;
+        appMode.manifest = manifest;
+
+        document.getElementById('admin-order-label').textContent =
+          `Order ${session.orderCode} • ${session.clientName} (${session.tierName})`;
+
+        // Collect all unique private asset IDs to fetch with admin Bearer auth
+        const assetIdSet = new Set();
+        if (manifest.assetMap && typeof manifest.assetMap === 'object') {
+          Object.values(manifest.assetMap).forEach(aid => { if (aid) assetIdSet.add(aid); });
+        }
+        (manifest.messages || []).forEach(m => { if (m.photoAssetId) assetIdSet.add(m.photoAssetId); });
+        ((manifest.memories && manifest.memories.items) || []).forEach(it => {
+          if (it.photoAssetId) assetIdSet.add(it.photoAssetId);
+          if (it.thumbAssetId) assetIdSet.add(it.thumbAssetId);
+        });
+
+        const assetIds = [...assetIdSet];
+        const hydratedAssets = new Map(); // assetId -> { blob, url }
+
+        if (assetIds.length) {
+          let loaded = 0;
+          let cursor = 0;
+          async function fetchAssetWorker() {
+            while (cursor < assetIds.length) {
+              const aid = assetIds[cursor++];
+              try {
+                const aRes = await fetch(
+                  `/api/admin/orders/${encodeURIComponent(appMode.orderId)}/asset/${encodeURIComponent(aid)}`,
+                  { headers: { Authorization: `Bearer ${appMode.adminSecret}` } }
+                );
+                if (aRes.ok) {
+                  const blob = await aRes.blob();
+                  hydratedAssets.set(aid, { blob, url: URL.createObjectURL(blob) });
+                }
+              } catch (e) {}
+              loaded++;
+              showProgress(
+                `Loading private order photos (${loaded}/${assetIds.length})...`,
+                20 + Math.round((loaded / assetIds.length) * 65)
+              );
+            }
+          }
+          const workerCount = Math.min(4, assetIds.length);
+          await Promise.all(Array.from({ length: workerCount }, fetchAssetWorker));
+        }
+
+        const am = manifest.assetMap || {};
+        const urlFor = aid => (aid && hydratedAssets.has(aid) ? hydratedAssets.get(aid).url : '');
+
+        state.bookId = manifest.bookId || session.bookId || state.bookId;
+        state.sourceFileName = manifest.sourceFileName || `${session.orderCode}.json`;
+        state.hasImportedChat = true;
+        state.participants = manifest.participants || {};
+        state.spreadIndex = 0;
+
+        if (manifest.design) {
+          Object.assign(state.design, manifest.design);
+        }
+        state.design.customBgUrl = urlFor(am.customBg);
+        // Clear date filter because manifest.messages is already the client's finalized filtered set
+        state.design.startDate = '';
+        state.design.endDate = '';
+
+        if (manifest.cover) {
+          state.cover.activeSide = 'front';
+          state.cover.includeBack = manifest.cover.includeBack !== false;
+          if (manifest.cover.front) {
+            Object.assign(state.cover.front, manifest.cover.front, {
+              photoUrl: urlFor(am.cover_front_photo),
+              bgUrl: urlFor(am.cover_front_bg)
+            });
+          }
+          if (manifest.cover.back) {
+            Object.assign(state.cover.back, manifest.cover.back, {
+              photoUrl: urlFor(am.cover_back_photo),
+              bgUrl: urlFor(am.cover_back_bg)
+            });
+          }
+        }
+
+        if (manifest.dedication) {
+          Object.assign(state.dedication, manifest.dedication, { videoFile: null });
+        }
+
+        // Hydrate chat inline photos into state.mediaFiles
+        state.mediaFiles = {};
+        const msgs = (manifest.messages || []).map(m => {
+          const item = { ...m };
+          if (item.photoAssetId && hydratedAssets.has(item.photoAssetId)) {
+            const h = hydratedAssets.get(item.photoAssetId);
+            item.mediaKey = item.photoAssetId;
+            state.mediaFiles[item.photoAssetId] = {
+              blob: h.blob,
+              url: h.url,
+              type: 'photo',
+              name: item.mediaName || item.photoAssetId,
+              cloudUrl: ''
+            };
+          }
+          return item;
+        });
+
+        // Hydrate Memories scrapbook items
+        state.memoryBlobs = {};
+        if (manifest.memories) {
+          state.memories.enabled = manifest.memories.enabled !== false;
+          state.memories.title = manifest.memories.title || 'Our Favorite Memories ✨';
+          state.memories.perPage = Number(manifest.memories.perPage) || 4;
+          state.memories.spreadIndex = 0;
+          state.memories.items = (manifest.memories.items || []).map(it => ({
+            ...it,
+            url: it.type === 'photo' ? urlFor(it.photoAssetId) : '',
+            thumbUrl: it.type === 'video' ? urlFor(it.thumbAssetId) : ''
+          }));
+        } else {
+          state.memories.items = [];
+        }
+
+        const threadLabel = `${session.orderCode} (${session.clientName})`;
+        state.threads = { [threadLabel]: msgs };
+        state.activeThread = threadLabel;
+
+        populateThreadSelectors([threadLabel]);
+        syncAllDesignControlsFromState();
+        await setActiveMessages(msgs, {
+          autoUpload: false,
+          preserveParticipants: true,
+          preserveSpread: false
+        });
+        updateModeIndicators();
+
+        showBanner(
+          `Loaded Order ${session.orderCode} (${session.clientName}) — ${msgs.length.toLocaleString()} messages. Use the Print-Shop Bar above to export Interior PDF, Wrap Cover + Spine PDF, or Full Digital PDF.`,
+          'info'
+        );
+      } catch (err) {
+        showBanner('Failed to load print order: ' + err.message, 'err');
+      } finally {
+        isRestoringProject = false;
+        hideProgress();
+      }
+    }
+
+    // Initialize app based on detected mode (Client Session / Admin Print / Standalone Studio)
     (async function bootApp() {
       document.getElementById('dedication-text').value = state.dedication.front;
       initGalleries();
       checkCloudStatus();
-      const restored = await restoreSavedProject();
-      if (!restored) {
-        loadSampleChat();
+
+      if (appMode.mode === 'client') {
+        await initClientSession();
+      } else if (appMode.mode === 'admin') {
+        await initAdminOrderMode();
+      } else {
+        const restored = await restoreSavedProject();
+        if (!restored) {
+          loadSampleChat();
+        }
       }
+
       // Only re-paginate after fonts load if fonts weren't already loaded during boot
       if (document.fonts && document.fonts.status !== 'loaded' && document.fonts.ready) {
         document.fonts.ready.then(() => {
