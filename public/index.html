@@ -771,6 +771,7 @@
     /* Client Session Mode & Admin Print Mode Bars */
     body.client-mode #cloud-status,
     body.client-mode #btn-export-media,
+    body.client-mode #btn-export-draft,
     body.client-mode #btn-reset-project,
     body.client-mode #btn-print,
     body.client-mode [data-pop="pop-qr"],
@@ -1073,6 +1074,7 @@
         Import ZIP / Chat
         <input type="file" id="file-import" accept=".zip,.html,.htm,.json,.csv,.txt" hidden />
       </label>
+      <button class="btn" id="btn-export-draft" title="Download a portable backup (.zip) of this book draft to move to another domain or browser">Backup Draft</button>
       <button class="btn" id="btn-reset-project" title="Clear saved progress and start a fresh book">New Book</button>
       <button class="btn" id="btn-export-media" title="Download all videos & voice notes as a ZIP">Media Pack</button>
       <button class="btn btn-primary" id="btn-print">Print / Save A5 PDF</button>
@@ -1285,7 +1287,10 @@
     </div>
     <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
       <span id="qr-media-count" style="font-size:11.5px; color:var(--muted);">0 videos/voice notes detected</span>
-      <button class="btn btn-primary btn-sm" id="btn-upload-all-r2">Upload Videos &amp; Voice Notes Now</button>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-sm" id="btn-refresh-qr-domain" title="Update existing R2 QR links to use this site's current URL">Refresh QR Links</button>
+        <button class="btn btn-primary btn-sm" id="btn-upload-all-r2">Upload Videos &amp; Voice Notes Now</button>
+      </div>
     </div>
   </div>
 
@@ -2928,6 +2933,183 @@
       }
     }
 
+    function rewriteQrUrlToCurrentOrigin(rawUrl) {
+      if (!rawUrl || typeof rawUrl !== 'string') return rawUrl || '';
+      try {
+        const u = new URL(rawUrl);
+        if ((u.pathname.startsWith('/play/') || u.pathname.startsWith('/media/')) && u.origin !== window.location.origin) {
+          return `${window.location.origin}${u.pathname}${u.search}${u.hash}`;
+        }
+        return rawUrl;
+      } catch (e) {
+        return rawUrl;
+      }
+    }
+
+    function refreshAllQrUrlsToCurrentOrigin() {
+      let updated = 0;
+      const fix = url => {
+        const next = rewriteQrUrlToCurrentOrigin(url);
+        if (next !== url) updated++;
+        return next;
+      };
+
+      Object.values(state.mediaFiles || {}).forEach(entry => {
+        if (entry && entry.cloudUrl) entry.cloudUrl = fix(entry.cloudUrl);
+      });
+      Object.values(state.threads || {}).forEach(list => {
+        if (!Array.isArray(list)) return;
+        list.forEach(m => {
+          if (m && m.cloudUrl) m.cloudUrl = fix(m.cloudUrl);
+        });
+      });
+      (state.messages || []).forEach(m => {
+        if (m && m.cloudUrl) m.cloudUrl = fix(m.cloudUrl);
+      });
+      if (state.dedication && state.dedication.videoUrl) {
+        state.dedication.videoUrl = fix(state.dedication.videoUrl);
+      }
+      if (state.memories && Array.isArray(state.memories.items)) {
+        state.memories.items.forEach(it => {
+          if (it && it.cloudUrl) it.cloudUrl = fix(it.cloudUrl);
+        });
+      }
+      return updated;
+    }
+
+    async function exportProjectDraftZip() {
+      showProgress('Packaging your book draft backup...', 10);
+      try {
+        const zip = new JSZip();
+        const snapshot = buildProjectSnapshot();
+        snapshot.draftFormat = 'chaptered-backup-v1';
+
+        const blobManifest = []; // { idbKey, zipPath }
+        let idx = 0;
+
+        async function packBlob(idbKey, blobUrl, directBlob, fallbackName) {
+          const blob = directBlob || await fetchBlobFallback(idbKey, blobUrl);
+          if (!blob) return;
+          idx++;
+          const ext = guessExtFromBlob(blob, fallbackName);
+          const zipPath = `blobs/b_${idx}.${ext}`;
+          zip.file(zipPath, blob);
+          blobManifest.push({ idbKey, zipPath });
+        }
+
+        if (state.design.customBgUrl) {
+          await packBlob('asset:customBg', state.design.customBgUrl, null, 'custom_bg.jpg');
+        }
+        if (state.cover.front.photoUrl) {
+          await packBlob('asset:cover_front_photo', state.cover.front.photoUrl, null, 'front_photo.jpg');
+        }
+        if (state.cover.front.bgUrl) {
+          await packBlob('asset:cover_front_bg', state.cover.front.bgUrl, null, 'front_bg.jpg');
+        }
+        if (state.cover.back.photoUrl) {
+          await packBlob('asset:cover_back_photo', state.cover.back.photoUrl, null, 'back_photo.jpg');
+        }
+        if (state.cover.back.bgUrl) {
+          await packBlob('asset:cover_back_bg', state.cover.back.bgUrl, null, 'back_bg.jpg');
+        }
+        if (state.dedication.videoFile && !state.dedication.videoUrl) {
+          await packBlob('asset:dedication_video', '', state.dedication.videoFile, state.dedication.videoName || 'dedication.mp4');
+        }
+
+        // Pack active chat photos (and any un-uploaded video/audio without an R2 cloudUrl)
+        const mediaEntries = Object.entries(state.mediaFiles || {});
+        for (let i = 0; i < mediaEntries.length; i++) {
+          const [k, entry] = mediaEntries[i];
+          if (!entry) continue;
+          const isPhoto = entry.type === 'photo';
+          if (!isPhoto && entry.cloudUrl) continue; // Already safely stored in R2!
+          const blob = entry.blob || await fetchBlobFallback(`media:${k}`, entry.url);
+          if (blob) {
+            await packBlob(`media:${k}`, '', blob, entry.name || getBasename(k));
+          }
+          if (i % 20 === 0) {
+            showProgress(`Packing book images (${i + 1}/${mediaEntries.length})...`, 20 + Math.round((i / Math.max(1, mediaEntries.length)) * 45));
+          }
+        }
+
+        // Pack Memories photos & video thumbnails (and un-uploaded videos only if missing cloudUrl)
+        for (const it of (state.memories.items || [])) {
+          const mb = state.memoryBlobs[it.id] || {};
+          if (it.type === 'photo') {
+            await packBlob(`memory:${it.id}`, it.url, mb.fileBlob, it.name || 'memory.jpg');
+          } else if (it.type === 'video') {
+            await packBlob(`memory_thumb:${it.id}`, it.thumbUrl, mb.thumbBlob, 'thumb.jpg');
+            if (!it.cloudUrl && mb.fileBlob) {
+              await packBlob(`memory:${it.id}`, '', mb.fileBlob, it.name || 'memory.mp4');
+            }
+          }
+        }
+
+        snapshot.blobManifest = blobManifest;
+        zip.file('chaptered_draft.json', JSON.stringify(snapshot, null, 2));
+
+        showProgress('Generating portable draft ZIP...', 75);
+        const outBlob = await zip.generateAsync({ type: 'blob' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(outBlob);
+        a.download = `chaptered_draft_${formatLocalDate(new Date())}.zip`;
+        a.click();
+        setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 10000);
+        showBanner('Draft backup downloaded! Open your new Chaptered URL and click "Import ZIP / Chat" to restore this exact book and refresh all QR codes.', 'info');
+      } catch (err) {
+        showBanner('Backup failed: ' + err.message, 'err');
+      } finally {
+        hideProgress();
+      }
+    }
+
+    async function importProjectDraftZip(zip) {
+      isRestoringProject = true;
+      showProgress('Restoring portable draft backup...', 15);
+      try {
+        const draftEntry = zip.file('chaptered_draft.json');
+        const saved = JSON.parse(await draftEntry.async('string'));
+
+        await ProjectStore.clearAll().catch(() => {});
+        revokeOldMediaUrls();
+
+        const pairs = [];
+        const manifest = Array.isArray(saved.blobManifest) ? saved.blobManifest : [];
+        for (let i = 0; i < manifest.length; i++) {
+          const { idbKey, zipPath } = manifest[i];
+          const entry = zip.file(zipPath);
+          if (!entry) continue;
+          const blob = await entry.async('blob');
+          pairs.push([idbKey, blob]);
+          if (i % 15 === 0) {
+            showProgress(`Restoring book photos (${i + 1}/${manifest.length})...`, 20 + Math.round(((i + 1) / Math.max(1, manifest.length)) * 55));
+          }
+        }
+        if (pairs.length) {
+          await ProjectStore.putBlobsBatch(pairs).catch(() => {});
+        }
+        delete saved.blobManifest;
+        await ProjectStore.saveState(saved);
+        isRestoringProject = false;
+
+        await restoreSavedProject();
+        const refreshed = refreshAllQrUrlsToCurrentOrigin();
+        if (refreshed > 0) {
+          syncAllDesignControlsFromState();
+          invalidateHeightCache();
+          await paginateAndRender();
+          await saveProjectStateNow();
+        }
+        showBanner(
+          `Restored your saved book draft!${refreshed > 0 ? ` Automatically refreshed ${refreshed} QR link(s) to ${window.location.origin}.` : ' All QR links are already up to date.'}`,
+          'info'
+        );
+      } finally {
+        isRestoringProject = false;
+        hideProgress();
+      }
+    }
+
     async function handleFileImport(file) {
       if (!file) return;
       hideBanner();
@@ -2936,7 +3118,12 @@
 
       try {
         if (name.endsWith('.zip')) {
-          const parsedZip = await parseZipArchive(file);
+          const zipPeek = await JSZip.loadAsync(file);
+          if (zipPeek.file('chaptered_draft.json')) {
+            await importProjectDraftZip(zipPeek);
+            return;
+          }
+          const parsedZip = await parseZipArchive(file, zipPeek);
           hideProgress();
           if (parsedZip.threadNames.length > 1) {
             // Multiple conversations found — let the user choose BEFORE loading or uploading anything!
@@ -3011,8 +3198,8 @@
       quickSelect.value = state.activeThread;
     }
 
-    async function parseZipArchive(file) {
-      const zip = await JSZip.loadAsync(file);
+    async function parseZipArchive(file, preloadedZip) {
+      const zip = preloadedZip || await JSZip.loadAsync(file);
       const entries = Object.values(zip.files).filter(f => !f.dir && !f.name.startsWith('__MACOSX/'));
       const threadBuckets = {};
       const messageEntries = [];
@@ -5418,6 +5605,19 @@
       }
     };
 
+    document.getElementById('btn-export-draft').onclick = exportProjectDraftZip;
+    document.getElementById('btn-refresh-qr-domain').onclick = async () => {
+      const count = refreshAllQrUrlsToCurrentOrigin();
+      if (count > 0) {
+        syncAllDesignControlsFromState();
+        invalidateHeightCache();
+        await paginateAndRender();
+        await saveProjectStateNow();
+        showBanner(`Refreshed ${count} QR code link(s) to point to ${window.location.origin}!`, 'info');
+      } else {
+        showBanner(`All QR code links already point to ${window.location.origin}.`, 'info');
+      }
+    };
     document.getElementById('btn-reset-project').onclick = async () => {
       if (!confirm('Start a fresh book? This clears your saved chat, edits, and custom images from this browser.')) return;
       await resetProject();
@@ -5956,6 +6156,7 @@
         });
 
         populateThreadSelectors(Object.keys(state.threads));
+        const refreshedQrCount = refreshAllQrUrlsToCurrentOrigin();
         syncAllDesignControlsFromState();
 
         const activeMsgs = state.threads[state.activeThread] || [];
@@ -5964,6 +6165,9 @@
           preserveParticipants: true,
           preserveSpread: true
         });
+        if (refreshedQrCount > 0) {
+          ProjectStore.saveState(buildProjectSnapshot()).catch(() => {});
+        }
 
         // Silently re-index saved source ZIP in background so switching threads still loads media
         sourceZipIndexPromise = indexSavedSourceZipInBackground();
