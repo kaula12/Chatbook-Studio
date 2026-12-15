@@ -281,8 +281,32 @@ async function readJsonKey(bucket, key) {
   }
 }
 
-async function writeJsonKey(bucket, key, data) {
+async function putViaR2RestApi(env, key, body, contentType, cacheControl) {
+  const accountId = env && env.CF_ACCOUNT_ID;
+  const token = env && env.CF_R2_API_TOKEN;
+  if (!accountId || !token) return false;
+  const bucketName = (env && env.R2_BUCKET_NAME) || "chatbook-media";
+  const encodedKey = key.split("/").map(seg => encodeURIComponent(seg)).join("/");
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/r2/buckets/${encodeURIComponent(bucketName)}/objects/${encodedKey}`;
+  const headers = {
+    "Authorization": `Bearer ${token}`,
+    "Content-Type": contentType || "application/octet-stream"
+  };
+  if (cacheControl) headers["Cache-Control"] = cacheControl;
+  const res = await fetch(endpoint, { method: "PUT", headers, body });
+  if (!res.ok) {
+    const errTxt = await res.text().catch(() => "");
+    throw new Error(`R2 REST upload failed (HTTP ${res.status}): ${errTxt.slice(0, 140)}`);
+  }
+  return true;
+}
+
+async function writeJsonKey(bucket, key, data, env) {
   const bytes = new TextEncoder().encode(JSON.stringify(data, null, 2));
+  if (env && env.CF_ACCOUNT_ID && env.CF_R2_API_TOKEN) {
+    await putViaR2RestApi(env, key, bytes, "application/json; charset=utf-8", "no-store");
+    return;
+  }
   const opts = {
     httpMetadata: {
       contentType: "application/json; charset=utf-8",
@@ -290,18 +314,14 @@ async function writeJsonKey(bucket, key, data) {
     }
   };
   let lastErr;
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      if (attempt === 3) {
-        await bucket.put(key, bytes);
-      } else {
-        await bucket.put(key, bytes, opts);
-      }
+      await bucket.put(key, bytes, opts);
       return;
     } catch (err) {
       lastErr = err;
-      if (attempt < 3) {
-        await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
+      if (attempt === 0) {
+        await new Promise(r => setTimeout(r, 250));
       }
     }
   }
@@ -370,11 +390,17 @@ async function serveStaticHtml(env, origin, assetPath, request, { noStore = fals
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
-async function putUploadedFile(bucket, key, file, contentType, customMetadata) {
+async function putUploadedFile(bucket, key, file, contentType, customMetadata, env) {
+  const cacheControl = "public, max-age=31536000, immutable";
+  if (env && env.CF_ACCOUNT_ID && env.CF_R2_API_TOKEN) {
+    const body = await file.arrayBuffer();
+    await putViaR2RestApi(env, key, body, contentType, cacheControl);
+    return;
+  }
   const putOptions = {
     httpMetadata: {
       contentType,
-      cacheControl: "public, max-age=31536000, immutable"
+      cacheControl
     },
     customMetadata
   };
@@ -960,23 +986,27 @@ async function handleRequest(request, env, ctx) {
 
           const key = `orders/${sid}/assets/${rawAssetId}`;
           const body = await file.arrayBuffer();
-          let assetErr;
-          for (let attempt = 0; attempt < 3; attempt++) {
-            try {
-              await bucket.put(key, body, {
-                httpMetadata: {
-                  contentType: safeImageMime,
-                  cacheControl: "private, max-age=3600"
-                }
-              });
-              assetErr = null;
-              break;
-            } catch (err) {
-              assetErr = err;
-              if (attempt < 2) await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
+          if (env && env.CF_ACCOUNT_ID && env.CF_R2_API_TOKEN) {
+            await putViaR2RestApi(env, key, body, safeImageMime, "private, max-age=3600");
+          } else {
+            let assetErr;
+            for (let attempt = 0; attempt < 2; attempt++) {
+              try {
+                await bucket.put(key, body, {
+                  httpMetadata: {
+                    contentType: safeImageMime,
+                    cacheControl: "private, max-age=3600"
+                  }
+                });
+                assetErr = null;
+                break;
+              } catch (err) {
+                assetErr = err;
+                if (attempt === 0) await new Promise(r => setTimeout(r, 250));
+              }
             }
+            if (assetErr) throw assetErr;
           }
-          if (assetErr) throw assetErr;
 
           return jsonResponse({ ok: true, assetId: rawAssetId });
         } catch (err) {
@@ -1005,7 +1035,7 @@ async function handleRequest(request, env, ctx) {
           manifest.clientName = session.clientName;
           manifest.submittedAt = Date.now();
 
-          await writeJsonKey(bucket, `orders/${sid}/manifest.json`, manifest);
+          await writeJsonKey(bucket, `orders/${sid}/manifest.json`, manifest, env);
 
           session.status = "submitted";
           session.hasOrderData = true;
@@ -1088,7 +1118,7 @@ async function handleRequest(request, env, ctx) {
 
           await putUploadedFile(bucket, key, file, safeMediaMime, {
             mediaType: mediaHint === "audio" || safeMediaMime.startsWith("audio/") ? "audio" : "video"
-          });
+          }, env);
 
           const encodedKey = key
             .split("/")
