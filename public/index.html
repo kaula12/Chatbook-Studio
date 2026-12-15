@@ -864,6 +864,41 @@
       font-size: 13px; cursor: pointer; color: var(--text);
     }
 
+    /* Multi-Chat ZIP Conversation Picker Modal */
+    .thread-picker-search {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px;
+      font-family: inherit; font-size: 13.5px; margin-bottom: 10px;
+    }
+    .thread-picker-search:focus { outline: none; border-color: var(--brand); }
+    .thread-picker-list {
+      max-height: 52vh; overflow-y: auto; border: 1px solid #eee; border-radius: 12px;
+      background: #fcfaf7; padding: 6px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .thread-picker-item {
+      width: 100%; text-align: left; background: #fff; border: 1.5px solid #e7e2dc;
+      border-radius: 10px; padding: 10px 12px; cursor: pointer; font-family: inherit;
+      transition: 0.14s; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .thread-picker-item:hover { border-color: var(--brand); background: #fdf7fe; }
+    .thread-picker-item.selected { border-color: var(--brand); background: var(--brand-light); }
+    .thread-picker-main { min-width: 0; flex: 1; }
+    .thread-picker-title {
+      font-size: 13.5px; font-weight: 700; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .thread-picker-meta {
+      font-size: 11.5px; color: var(--muted); margin-top: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .thread-picker-badges {
+      display: flex; align-items: center; gap: 5px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .thread-badge {
+      font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: #f3ede6; color: #524b46; white-space: nowrap;
+    }
+    .thread-badge.primary { background: var(--brand-light); color: var(--brand); }
+
     /* Wrap-Around Cover Spread for Print Shop (Back + Spine + Front) */
     .wrap-cover-spread {
       display: flex;
@@ -1374,6 +1409,28 @@
 
   <!-- Print Container -->
   <div id="print-container"></div>
+
+  <!-- MODAL: Choose Conversation From Multi-Chat ZIP -->
+  <div class="modal-backdrop" id="modal-thread-picker">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title" style="margin-bottom:2px;">Choose Which Chat to Load</h3>
+          <div id="thread-picker-sub" style="font-size:12px; color:var(--muted);">Select the conversation you want to turn into a book. Only the chat you pick will be loaded and uploaded.</div>
+        </div>
+        <button class="close-btn" id="btn-close-thread-picker">&times;</button>
+      </div>
+      <input type="text" id="thread-picker-search" class="thread-picker-search" placeholder="Search by name, username, or folder..." />
+      <div class="thread-picker-list" id="thread-picker-list"></div>
+      <div style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:11.5px; color:var(--muted);">Nothing has been uploaded yet — pick a chat to continue.</span>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="btn-cancel-thread-picker">Cancel</button>
+          <button class="btn btn-primary" id="btn-confirm-thread-picker" disabled>Load Selected Chat</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL: Step-by-Step Chat Export Guide -->
   <div class="modal-backdrop" id="modal-export-guide">
@@ -2622,6 +2679,204 @@
       state.zipMediaByBase = {};
     }
 
+    let pendingZipImport = null;
+
+    function formatThreadDisplayName(folderKey, msgs) {
+      const cleaned = String(folderKey || '')
+        .replace(/_[0-9]{6,}$/, '')
+        .replace(/[_-]+/g, ' ')
+        .trim();
+      const senders = [...new Set((msgs || []).map(m => m.sender).filter(Boolean))].slice(0, 3);
+      if (cleaned && !/^\d+$/.test(cleaned)) {
+        return {
+          title: cleaned,
+          participants: senders.join(', ')
+        };
+      }
+      return {
+        title: senders.length ? senders.join(' & ') : (folderKey || 'Conversation'),
+        participants: folderKey
+      };
+    }
+
+    function openThreadPickerModal(parsedZip) {
+      pendingZipImport = parsedZip;
+      const modal = document.getElementById('modal-thread-picker');
+      const listEl = document.getElementById('thread-picker-list');
+      const searchEl = document.getElementById('thread-picker-search');
+      const subEl = document.getElementById('thread-picker-sub');
+      const confirmBtn = document.getElementById('btn-confirm-thread-picker');
+      const cancelBtn = document.getElementById('btn-cancel-thread-picker');
+      const closeBtn = document.getElementById('btn-close-thread-picker');
+
+      let selectedKey = '';
+      confirmBtn.disabled = true;
+      searchEl.value = '';
+
+      const items = parsedZip.threadNames.map(key => {
+        const msgs = parsedZip.threads[key] || [];
+        const info = formatThreadDisplayName(key, msgs);
+        let firstDate = '';
+        let lastDate = '';
+        let photoCount = 0;
+        let qrMediaCount = 0;
+        for (let i = 0; i < msgs.length; i++) {
+          const m = msgs[i];
+          if (m.date) {
+            if (!firstDate || m.date < firstDate) firstDate = m.date;
+            if (!lastDate || m.date > lastDate) lastDate = m.date;
+          }
+          if (m.mediaType === 'photo') photoCount++;
+          else if (m.mediaType === 'video' || m.mediaType === 'audio') qrMediaCount++;
+        }
+        const searchHaystack = `${info.title} ${info.participants} ${key}`.toLowerCase();
+        return {
+          key,
+          title: info.title,
+          participants: info.participants,
+          msgCount: msgs.length,
+          dateRange: firstDate && lastDate
+            ? (firstDate === lastDate ? firstDate : `${firstDate} → ${lastDate}`)
+            : '',
+          photoCount,
+          qrMediaCount,
+          searchHaystack
+        };
+      });
+
+      subEl.textContent = `Found ${items.length.toLocaleString()} conversations in "${parsedZip.fileName}". Pick the one you want to load — no media is uploaded until you choose.`;
+
+      function renderList() {
+        const q = searchEl.value.trim().toLowerCase();
+        const filtered = q ? items.filter(it => it.searchHaystack.includes(q)) : items;
+        listEl.innerHTML = '';
+
+        if (!filtered.length) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'padding:20px; text-align:center; color:var(--muted); font-size:13px;';
+          empty.textContent = 'No conversations match your search.';
+          listEl.appendChild(empty);
+          return;
+        }
+
+        filtered.forEach(it => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `thread-picker-item ${it.key === selectedKey ? 'selected' : ''}`;
+
+          const main = document.createElement('div');
+          main.className = 'thread-picker-main';
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'thread-picker-title';
+          titleEl.textContent = it.title;
+          main.appendChild(titleEl);
+
+          const metaParts = [];
+          if (it.participants && it.participants.toLowerCase() !== it.title.toLowerCase()) {
+            metaParts.push(it.participants);
+          }
+          if (it.dateRange) metaParts.push(it.dateRange);
+          const metaEl = document.createElement('div');
+          metaEl.className = 'thread-picker-meta';
+          metaEl.textContent = metaParts.join(' • ') || it.key;
+          main.appendChild(metaEl);
+
+          const badges = document.createElement('div');
+          badges.className = 'thread-picker-badges';
+
+          const msgBadge = document.createElement('span');
+          msgBadge.className = 'thread-badge primary';
+          msgBadge.textContent = `${it.msgCount.toLocaleString()} msgs`;
+          badges.appendChild(msgBadge);
+
+          if (it.photoCount > 0) {
+            const pBadge = document.createElement('span');
+            pBadge.className = 'thread-badge';
+            pBadge.textContent = `${it.photoCount} 📷`;
+            badges.appendChild(pBadge);
+          }
+          if (it.qrMediaCount > 0) {
+            const vBadge = document.createElement('span');
+            vBadge.className = 'thread-badge';
+            vBadge.textContent = `${it.qrMediaCount} 🎬/🎤`;
+            badges.appendChild(vBadge);
+          }
+
+          btn.appendChild(main);
+          btn.appendChild(badges);
+
+          btn.onclick = () => {
+            selectedKey = it.key;
+            confirmBtn.disabled = false;
+            listEl.querySelectorAll('.thread-picker-item').forEach(el => el.classList.remove('selected'));
+            btn.classList.add('selected');
+          };
+          btn.ondblclick = () => {
+            selectedKey = it.key;
+            confirmSelection();
+          };
+          listEl.appendChild(btn);
+        });
+      }
+
+      const closeModal = () => {
+        modal.classList.remove('open');
+        pendingZipImport = null;
+      };
+
+      const confirmSelection = async () => {
+        if (!selectedKey || !pendingZipImport) return;
+        const zipPayload = pendingZipImport;
+        modal.classList.remove('open');
+        pendingZipImport = null;
+        await applyZipImportSelection(zipPayload, selectedKey);
+      };
+
+      searchEl.oninput = renderList;
+      confirmBtn.onclick = confirmSelection;
+      cancelBtn.onclick = closeModal;
+      closeBtn.onclick = closeModal;
+
+      renderList();
+      modal.classList.add('open');
+      setTimeout(() => searchEl.focus(), 40);
+    }
+
+    async function applyZipImportSelection(zipPayload, chosenThread) {
+      showProgress(`Loading "${chosenThread}"...`, 25);
+      try {
+        await ProjectStore.clearChatMediaBlobs().catch(() => {});
+        revokeOldMediaUrls();
+
+        state.sourceFileName = zipPayload.fileName;
+        state.hasImportedChat = true;
+        state.zipMediaIndex = zipPayload.zipMediaIndex;
+        state.zipMediaByBase = zipPayload.zipMediaByBase;
+        state.threads = zipPayload.threads;
+        state.activeThread = chosenThread;
+
+        // Persist the raw ZIP in the background so switching conversations after reload also works
+        saveAssetBlobSafe('asset:source_zip', zipPayload.file);
+
+        populateThreadSelectors(zipPayload.threadNames);
+        await setActiveMessages(state.threads[chosenThread], { autoUpload: true });
+        await saveProjectStateNow();
+
+        const info = formatThreadDisplayName(chosenThread, state.threads[chosenThread]);
+        if (zipPayload.threadNames.length > 1) {
+          showBanner(
+            `Loaded "${info.title}" (${state.threads[chosenThread].length.toLocaleString()} messages). You can switch to another chat anytime from the toolbar dropdown.`,
+            'info'
+          );
+        }
+      } catch (err) {
+        showBanner('Import error: ' + err.message, 'err');
+      } finally {
+        hideProgress();
+      }
+    }
+
     async function handleFileImport(file) {
       if (!file) return;
       hideBanner();
@@ -2629,41 +2884,46 @@
       showProgress(`Reading ${file.name}...`, 10);
 
       try {
+        if (name.endsWith('.zip')) {
+          const parsedZip = await parseZipArchive(file);
+          hideProgress();
+          if (parsedZip.threadNames.length > 1) {
+            // Multiple conversations found — let the user choose BEFORE loading or uploading anything!
+            openThreadPickerModal(parsedZip);
+          } else {
+            await applyZipImportSelection(parsedZip, parsedZip.threadNames[0]);
+          }
+          return;
+        }
+
         await ProjectStore.clearChatMediaBlobs().catch(() => {});
         state.sourceFileName = file.name;
         state.hasImportedChat = true;
-
-        if (name.endsWith('.zip')) {
-          await parseZipArchive(file);
-          // Persist the raw ZIP in the background so switching conversations after reload also works!
-          saveAssetBlobSafe('asset:source_zip', file);
+        revokeOldMediaUrls();
+        let msgs = [];
+        if (name.endsWith('.json')) {
+          const text = await file.text();
+          msgs = parseInstagramJSON(JSON.parse(text));
+        } else if (name.endsWith('.html') || name.endsWith('.htm')) {
+          const text = await file.text();
+          msgs = parseInstagramHTML(text);
+        } else if (name.endsWith('.csv')) {
+          const text = await file.text();
+          msgs = parseCSV(text);
         } else {
-          revokeOldMediaUrls();
-          let msgs = [];
-          if (name.endsWith('.json')) {
-            const text = await file.text();
-            msgs = parseInstagramJSON(JSON.parse(text));
-          } else if (name.endsWith('.html') || name.endsWith('.htm')) {
-            const text = await file.text();
-            msgs = parseInstagramHTML(text);
-          } else if (name.endsWith('.csv')) {
-            const text = await file.text();
-            msgs = parseCSV(text);
-          } else {
-            const text = await file.text();
-            msgs = parseWhatsAppTxt(text);
-          }
-          if (!msgs.length) {
-            throw new Error('No messages could be parsed from this file. Check that it is an Instagram or WhatsApp export.');
-          }
-          state.threads = { [file.name]: msgs };
-          state.activeThread = file.name;
-          populateThreadSelectors([file.name]);
-          await setActiveMessages(msgs, { autoUpload: true });
-          const hasLocalMedia = msgs.some(m => m.mediaType === 'photo' || m.mediaType === 'video' || m.mediaType === 'audio');
-          if (hasLocalMedia) {
-            showBanner('Tip: You imported a standalone chat file without media folders. Import the full .zip archive so photos, videos, and voice notes can load and upload to R2.', 'warn');
-          }
+          const text = await file.text();
+          msgs = parseWhatsAppTxt(text);
+        }
+        if (!msgs.length) {
+          throw new Error('No messages could be parsed from this file. Check that it is an Instagram or WhatsApp export.');
+        }
+        state.threads = { [file.name]: msgs };
+        state.activeThread = file.name;
+        populateThreadSelectors([file.name]);
+        await setActiveMessages(msgs, { autoUpload: true });
+        const hasLocalMedia = msgs.some(m => m.mediaType === 'photo' || m.mediaType === 'video' || m.mediaType === 'audio');
+        if (hasLocalMedia) {
+          showBanner('Tip: You imported a standalone chat file without media folders. Import the full .zip archive so photos, videos, and voice notes can load and upload to R2.', 'warn');
         }
         await saveProjectStateNow();
       } catch (err) {
@@ -2680,7 +2940,8 @@
       quickSelect.innerHTML = '';
 
       threadNames.forEach(t => {
-        const label = `${t} (${state.threads[t].length.toLocaleString()} msgs)`;
+        const info = formatThreadDisplayName(t, state.threads[t]);
+        const label = `${info.title} (${state.threads[t].length.toLocaleString()} msgs)`;
         const opt1 = document.createElement('option');
         opt1.value = t;
         opt1.textContent = label;
@@ -2700,11 +2961,12 @@
     }
 
     async function parseZipArchive(file) {
-      revokeOldMediaUrls();
       const zip = await JSZip.loadAsync(file);
       const entries = Object.values(zip.files).filter(f => !f.dir && !f.name.startsWith('__MACOSX/'));
       const threadBuckets = {};
       const messageEntries = [];
+      const zipMediaIndex = {};
+      const zipMediaByBase = {};
 
       // 1. Lazily index media entries (0 RAM until needed) & collect message files
       for (const entry of entries) {
@@ -2715,15 +2977,15 @@
         const folder = parts.length > 1 ? parts[parts.length - 2] : '';
 
         if (/\.(jpg|jpeg|png|webp|gif)$/.test(lower)) {
-          state.zipMediaIndex[norm] = { entry, type: 'photo', folder, base };
-          (state.zipMediaByBase[base] = state.zipMediaByBase[base] || []).push(norm);
+          zipMediaIndex[norm] = { entry, type: 'photo', folder, base };
+          (zipMediaByBase[base] = zipMediaByBase[base] || []).push(norm);
         } else if (/\.(mp4|mov|webm|m4v)$/.test(lower)) {
           const isAudio = lower.includes('/audio/') || lower.includes('audioclip') || /^ptt-/i.test(base);
-          state.zipMediaIndex[norm] = { entry, type: isAudio ? 'audio' : 'video', folder, base };
-          (state.zipMediaByBase[base] = state.zipMediaByBase[base] || []).push(norm);
+          zipMediaIndex[norm] = { entry, type: isAudio ? 'audio' : 'video', folder, base };
+          (zipMediaByBase[base] = zipMediaByBase[base] || []).push(norm);
         } else if (/\.(mp3|m4a|ogg|oga|wav|aac|opus)$/.test(lower)) {
-          state.zipMediaIndex[norm] = { entry, type: 'audio', folder, base };
-          (state.zipMediaByBase[base] = state.zipMediaByBase[base] || []).push(norm);
+          zipMediaIndex[norm] = { entry, type: 'audio', folder, base };
+          (zipMediaByBase[base] = zipMediaByBase[base] || []).push(norm);
         } else if (/message_\d+\.(json|html|htm)$/.test(lower) || lower.endsWith('.csv') || lower.endsWith('.txt')) {
           messageEntries.push({ entry, norm, lower, parts, base });
         }
@@ -2740,7 +3002,7 @@
       // 2. Parse message files grouped by conversation folder
       for (let i = 0; i < messageEntries.length; i++) {
         const { entry, lower, parts, base } = messageEntries[i];
-        showProgress(`Parsing chat files (${i + 1}/${messageEntries.length})...`, 15 + Math.round(((i + 1) / Math.max(1, messageEntries.length)) * 30));
+        showProgress(`Scanning chats in ZIP (${i + 1}/${messageEntries.length})...`, 15 + Math.round(((i + 1) / Math.max(1, messageEntries.length)) * 75));
 
         const folder = parts.length > 1 ? parts[parts.length - 2] : base.replace(/\.[^.]+$/, '') || 'Conversation';
         const content = await entry.async('string');
@@ -2762,7 +3024,7 @@
         }
       }
 
-      // Sort threads by message count descending so the main conversation is chosen first
+      // Sort threads by message count descending for easy browsing
       const threadNames = Object.keys(threadBuckets).sort(
         (a, b) => threadBuckets[b].length - threadBuckets[a].length
       );
@@ -2771,10 +3033,9 @@
         throw new Error('No Instagram message_1.html / message_1.json, CSV, or WhatsApp .txt chat files found inside ZIP.');
       }
 
-      state.threads = {};
+      const threads = {};
       threadNames.forEach(t => {
         const list = threadBuckets[t];
-        // Stable chronological sort
         list.forEach((m, idx) => { m._seq = idx; });
         list.sort((a, b) => {
           const ta = a.ts || 0;
@@ -2782,19 +3043,17 @@
           if (ta !== tb) return ta - tb;
           return a._seq - b._seq;
         });
-        state.threads[t] = list;
+        threads[t] = list;
       });
 
-      state.activeThread = threadNames[0];
-      populateThreadSelectors(threadNames);
-      await setActiveMessages(state.threads[threadNames[0]], { autoUpload: true });
-
-      if (threadNames.length > 1) {
-        showBanner(
-          `Loaded "${threadNames[0]}" (${state.threads[threadNames[0]].length.toLocaleString()} messages). ${threadNames.length - 1} other conversation(s) found — switch anytime using the dropdown in the toolbar.`,
-          'info'
-        );
-      }
+      return {
+        fileName: file.name,
+        file,
+        threads,
+        threadNames,
+        zipMediaIndex,
+        zipMediaByBase
+      };
     }
 
     function cleanAttachmentBlockText(rawLines, sender = '') {
