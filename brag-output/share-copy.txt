@@ -1,0 +1,2 @@
+Introducing ChatBook Studio: turn your Instagram or WhatsApp chat archive into a full-bleed printable book—complete with floral borders, custom covers, scattered Polaroid memories, and scannable Cloudflare R2 QR codes that actually play back your videos and voice notes.
+Built with Cloudflare Workers, R2, and pure browser-side parsing.

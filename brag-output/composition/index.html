@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>ChatBook Studio — Launch Video</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <style>
+    :root {
+      --brand: #6d1b7b;
+      --brand-dark: #4a0e54;
+      --brand-light: #f5e6f8;
+      --workspace: #efece8;
+      --ivory: #faf6f0;
+      --surface: #ffffff;
+      --border: #ddd6ce;
+      --ink: #1f1d1b;
+      --muted: #524c47;
+      --teal: #006972;
+      --font-display: 'Playfair Display', Georgia, serif;
+      --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --font-script: 'Caveat', cursive;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: var(--ivory);
+      font-family: var(--font-body);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #root {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: var(--ivory);
+    }
+
+    /* Subtle ambient editorial warmth layer (modulated gently by beat pulse) */
+    .ambient-glow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(245, 230, 248, 0.72) 0%, rgba(245, 230, 248, 0) 48%),
+        radial-gradient(circle at 84% 78%, rgba(254, 215, 170, 0.36) 0%, rgba(254, 215, 170, 0) 52%);
+      opacity: 0.75;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    /* ============================================================
+       SCENE 1 — HOOK (0.00s -> 3.82s)
+       ============================================================ */
+    #scene-1 {
+      background: var(--ivory);
+      flex-direction: column;
+      padding: 96px 140px;
+    }
+    .scene-frame-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .hook-content {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 24px;
+      max-width: 1380px;
+    }
+    .hook-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--brand-light);
+      color: var(--brand);
+      border: 1.5px solid rgba(109, 27, 123, 0.22);
+      border-radius: 999px;
+      padding: 10px 26px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .hook-line {
+      font-family: var(--font-display);
+      font-size: 98px;
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .hook-line.accent {
+      color: var(--brand);
+      font-style: italic;
+    }
+    .zip-chip {
+      margin-top: 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 20px;
+      background: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 34px;
+      box-shadow: 0 18px 46px rgba(31, 29, 27, 0.09);
+    }
+    .zip-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      background: var(--brand);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+    .zip-meta {
+      text-align: left;
+    }
+    .zip-name {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .zip-sub {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* ============================================================
+       SCENE 2 — LIVE APP FLOW (3.82s -> 8.74s)
+       ============================================================ */
+    #scene-2 {
+      background: var(--workspace);
+      flex-direction: column;
+      padding: 46px 86px 42px;
+      gap: 22px;
+    }
+    .app-window {
+      position: relative;
+      width: 1748px;
+      height: 910px;
+      background: var(--workspace);
+      border-radius: 22px;
+      border: 2px solid #d5cdc4;
+      box-shadow: 0 30px 80px rgba(31, 29, 27, 0.16);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .app-topbar {
+      background: #ffffff;
+      border-bottom: 1.5px solid var(--border);
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 23px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+    .app-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: var(--brand);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .r2-pill {
+      font-size: 15px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1.5px solid #a7f3d0;
+    }
+    .save-pill {
+      font-size: 15px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1.5px solid #bfdbfe;
+    }
+    .app-tabs {
+      display: flex;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .app-tab {
+      padding: 9px 22px;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .app-tab.active {
+      background: var(--brand-light);
+      color: var(--brand);
+    }
+    .app-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .app-btn {
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .app-btn.highlight {
+      border-color: var(--brand);
+      background: var(--brand-light);
+      color: var(--brand);
+    }
+    .app-btn.primary {
+      background: var(--brand);
+      color: #ffffff;
+      border-color: var(--brand);
+    }
+
+    .app-stage {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 26px 40px;
+    }
+
+    /* Drop prompt state (before import completes) */
+    .import-prompt-card {
+      position: absolute;
+      width: 680px;
+      background: #ffffff;
+      border: 2px dashed rgba(109, 27, 123, 0.35);
+      border-radius: 22px;
+      padding: 44px 48px;
+      text-align: center;
+      box-shadow: 0 18px 46px rgba(31, 29, 27, 0.08);
+    }
+    .import-prompt-title {
+      font-family: var(--font-display);
+      font-size: 38px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .import-prompt-sub {
+      font-size: 20px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .progress-bar-box {
+      margin-top: 28px;
+      text-align: left;
+      background: #faf8f5;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+    }
+    .progress-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+    .progress-track {
+      height: 12px;
+      border-radius: 999px;
+      background: #e7e1da;
+      overflow: hidden;
+    }
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6d1b7b 0%, #9b35ad 100%);
+    }
+
+    /* Live 2-page A5 spread */
+    .spread-showcase {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      box-shadow: 0 26px 64px rgba(31, 29, 27, 0.18);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .book-a5 {
+      position: relative;
+      width: 530px;
+      height: 752px;
+      background: var(--ivory);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .book-a5.left-sheet {
+      border-right: 2px solid rgba(31, 29, 27, 0.12);
+    }
+    .book-a5-inner {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      padding: 26px 22px 34px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .chat-col {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 0;
+    }
+    .date-pill {
+      align-self: center;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(31, 29, 27, 0.1);
+      color: #3f3a35;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+    }
+    .bubble {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid rgba(31, 29, 27, 0.08);
+      box-shadow: 0 2px 5px rgba(31, 29, 27, 0.06);
+      font-size: 12.5px;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+    .bubble.right {
+      background: #f5eaf7;
+      border-top-right-radius: 2px;
+    }
+    .bubble.left {
+      border-top-left-radius: 2px;
+    }
+    .b-sender {
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .b-sender.maya { color: var(--teal); }
+    .b-sender.marcus { color: var(--brand); }
+    .b-time {
+      font-size: 10px;
+      color: var(--muted);
+      text-align: right;
+      margin-top: 4px;
+    }
+    .qr-mini-card {
+      margin-top: 6px;
+      padding: 6px;
+      background: #ffffff;
+      border: 1px solid rgba(31, 29, 27, 0.14);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .qr-box {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      background: #ffffff;
+      padding: 2px;
+      border-radius: 4px;
+      border: 1px solid #e6e0d8;
+    }
+    .qr-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .qr-sub {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .page-num {
+      position: absolute;
+      bottom: 10px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      z-index: 4;
+    }
+
+    /* Animated cursor */
+    .cursor-pointer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 38px;
+      height: 38px;
+      z-index: 40;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+    }
+
+    .scene2-caption-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 12px 30px;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+      box-shadow: 0 10px 26px rgba(31, 29, 27, 0.08);
+    }
+
+    /* ============================================================
+       SCENE 3 — KEEPSAKE TRIO (8.74s -> 15.84s)
+       ============================================================ */
+    #scene-3 {
+      background: var(--workspace);
+      flex-direction: column;
+      padding: 44px 76px 52px;
+      gap: 30px;
+    }
+    .trio-header {
+      text-align: center;
+      z-index: 4;
+    }
+    .trio-title {
+      font-family: var(--font-display);
+      font-size: 56px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+    .trio-sub {
+      font-size: 23px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .trio-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+      z-index: 4;
+    }
+    .trio-sheet-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .trio-label {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--brand);
+      background: #ffffff;
+      border: 1.5px solid rgba(109, 27, 123, 0.2);
+      padding: 7px 20px;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(31, 29, 27, 0.07);
+    }
+    .keepsake-a5 {
+      position: relative;
+      width: 500px;
+      height: 708px;
+      border-radius: 6px;
+      background: #ffffff;
+      box-shadow: 0 26px 60px rgba(31, 29, 27, 0.18);
+      overflow: hidden;
+    }
+
+    /* Sheet 1: Cover */
+    .cover-sheet {
+      background: linear-gradient(135deg, #fce7f3 0%, #f3e8ff 52%, #e0f2fe 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 58px 46px;
+    }
+    .cover-title {
+      position: relative;
+      z-index: 3;
+      font-family: var(--font-display);
+      font-size: 52px;
+      font-weight: 700;
+      color: #2a1f2d;
+      line-height: 1.1;
+    }
+    .cover-subtitle {
+      position: relative;
+      z-index: 3;
+      font-size: 20px;
+      font-weight: 600;
+      color: #4a3952;
+      margin-top: 14px;
+    }
+    .cover-art-frame {
+      position: relative;
+      z-index: 3;
+      width: 240px;
+      height: 240px;
+      margin-top: 34px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 5px solid #ffffff;
+      box-shadow: 0 14px 32px rgba(31, 29, 27, 0.18);
+    }
+
+    /* Sheet 2: Lined Dedication + Sweet Video QR */
+    .ded-sheet {
+      background-color: #ffffff;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 33px,
+        #d6cfc6 33px,
+        #d6cfc6 34px
+      );
+      background-origin: content-box;
+      padding: 54px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .ded-note {
+      position: relative;
+      z-index: 3;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 24px;
+      line-height: 34px;
+      color: var(--ink);
+    }
+    .ded-qr-box {
+      position: relative;
+      z-index: 3;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1.5px solid rgba(109, 27, 123, 0.25);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 10px 24px rgba(31, 29, 27, 0.08);
+    }
+    .ded-qr-svg {
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+      background: #ffffff;
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid #e5dfd7;
+    }
+    .ded-qr-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      color: #2a1f2d;
+      line-height: 1.25;
+    }
+    .ded-qr-sub {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Sheet 3: Memories Scrapbook */
+    .mem-sheet {
+      background: var(--ivory);
+      padding: 34px 28px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .mem-pill-title {
+      position: relative;
+      z-index: 4;
+      align-self: center;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid rgba(109, 27, 123, 0.16);
+      padding: 8px 22px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      color: #2a1f2d;
+      box-shadow: 0 4px 12px rgba(31, 29, 27, 0.08);
+    }
+    .mem-grid {
+      position: relative;
+      z-index: 3;
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: center;
+      justify-items: center;
+    }
+    .polaroid {
+      position: relative;
+      width: 94%;
+      height: 94%;
+      background: #ffffff;
+      padding: 9px 9px 14px;
+      border-radius: 4px;
+      box-shadow: 0 10px 24px rgba(31, 29, 27, 0.15);
+      display: flex;
+      flex-direction: column;
+    }
+    .polaroid-tape {
+      position: absolute;
+      top: -8px;
+      left: 50%;
+      width: 56px;
+      height: 14px;
+      border-radius: 2px;
+      transform: translateX(-50%) rotate(-3deg);
+    }
+    .polaroid-img {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .polaroid-cap {
+      font-family: var(--font-script);
+      font-size: 22px;
+      font-weight: 700;
+      color: #3a332e;
+      text-align: center;
+      margin-top: 6px;
+      line-height: 1.05;
+    }
+    .vid-badge {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      background: rgba(20, 17, 24, 0.85);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .mem-qr-strip {
+      margin-top: 7px;
+      padding: 5px;
+      background: #faf8f6;
+      border: 1px solid #e4ddd5;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mem-qr-svg {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       SCENE 4 — OUTRO / PAYOFF (15.84s -> 20.00s)
+       ============================================================ */
+    #scene-4 {
+      background: var(--ivory);
+      flex-direction: column;
+      padding: 80px 140px;
+    }
+    .outro-stack {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 24px;
+      max-width: 1320px;
+    }
+    .outro-brand-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 22px;
+    }
+    .outro-badge {
+      width: 82px;
+      height: 82px;
+      border-radius: 20px;
+      background: var(--brand);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      font-weight: 700;
+      box-shadow: 0 16px 36px rgba(109, 27, 123, 0.28);
+    }
+    .outro-name {
+      font-family: var(--font-display);
+      font-size: 86px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+    .outro-tagline {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 46px;
+      font-weight: 600;
+      color: var(--brand);
+      margin-top: 4px;
+    }
+    .outro-caps {
+      margin-top: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 15px 36px;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+      box-shadow: 0 12px 30px rgba(31, 29, 27, 0.08);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"
+       data-composition-id="chatbook-studio-brag"
+       data-width="1920"
+       data-height="1080"
+       data-fps="30"
+       data-duration="20">
+
+    <!-- Audio Tracks (relative to composition/ directory) -->
+    <audio id="bg-music"
+           data-start="0"
+           data-duration="20"
+           data-track-index="10"
+           data-volume="0.32"
+           data-fade-out="1.5"
+           src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3"></audio>
+    <audio id="sfx-click"
+           data-start="4.91"
+           data-duration="0.01"
+           data-track-index="11"
+           data-volume="0.65"
+           src="assets/sfx/interface/click_003.ogg"></audio>
+    <audio id="sfx-reveal"
+           data-start="8.70"
+           data-duration="0.19"
+           data-track-index="12"
+           data-volume="0.65"
+           src="assets/sfx/impact/impactSoft_medium_001.ogg"></audio>
+    <audio id="sfx-cards"
+           data-start="13.06"
+           data-duration="0.60"
+           data-track-index="13"
+           data-volume="0.62"
+           src="assets/sfx/casino/card-slide-1.ogg"></audio>
+    <audio id="sfx-bell"
+           data-start="17.42"
+           data-duration="1.48"
+           data-track-index="14"
+           data-volume="0.68"
+           src="assets/sfx/impact/impactBell_heavy_000.ogg"></audio>
+
+    <div class="ambient-glow" id="ambient-glow"></div>
+
+    <!-- ============================================================
+         SCENE 1 — HOOK (0.00s -> 3.82s)
+         ============================================================ -->
+    <section class="scene" id="scene-1">
+      <!-- Real Botanical Vines artwork adapted from ChatBook Studio -->
+      <svg class="scene-frame-svg" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M 0 0 L 420 0 C 360 95 260 105 220 185 C 185 260 115 270 92 365 C 72 440 30 460 0 490 Z" fill="#a78bfa" opacity="0.22"/>
+        <path d="M 1920 1080 L 1460 1080 C 1525 975 1620 965 1665 885 C 1705 805 1790 795 1825 700 C 1855 620 1890 605 1920 570 Z" fill="#a78bfa" opacity="0.22"/>
+        <g fill="none" stroke="#1f1d1b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.72">
+          <path d="M 0 0 C 110 42 250 75 430 62"/>
+          <path d="M 0 0 C 44 135 76 300 54 480"/>
+          <path d="M 88 32 C 122 2 165 4 190 22 C 156 44 120 44 88 32 Z"/>
+          <path d="M 166 56 C 200 90 245 104 275 88 C 250 58 206 48 166 56 Z"/>
+          <path d="M 265 65 C 300 32 346 22 380 38 C 346 66 300 72 265 65 Z"/>
+          <path d="M 34 102 C 78 114 112 146 106 180 C 68 164 40 136 34 102 Z"/>
+          <path d="M 54 192 C 18 214 6 258 22 292 C 56 264 68 225 54 192 Z"/>
+          <path d="M 1920 1080 C 1795 1035 1650 1002 1460 1016"/>
+          <path d="M 1920 1080 C 1872 940 1838 770 1860 585"/>
+          <path d="M 1820 1042 C 1775 1072 1732 1074 1705 1054 C 1740 1030 1784 1028 1820 1042 Z"/>
+          <path d="M 1720 1018 C 1676 980 1630 966 1598 986 C 1626 1018 1672 1028 1720 1018 Z"/>
+          <path d="M 1882 972 C 1832 958 1800 920 1810 882 C 1848 902 1876 936 1882 972 Z"/>
+        </g>
+      </svg>
+
+      <div class="hook-content">
+        <div class="hook-kicker" id="s1-kicker">ChatBook Studio</div>
+        <h1 class="hook-line" id="s1-line1">Thousands of late-night texts.</h1>
+        <h1 class="hook-line accent" id="s1-line2">Trapped in a ZIP file.</h1>
+        <div class="zip-chip" id="s1-zip">
+          <div class="zip-icon">ZIP</div>
+          <div class="zip-meta">
+            <div class="zip-name">instagram-archive.zip</div>
+            <div class="zip-sub">Messages · Inline Photos · Voice Notes · Shared Reels</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SCENE 2 — WORKING APP FLOW (3.82s -> 8.74s)
+         ============================================================ -->
+    <section class="scene" id="scene-2">
+      <div class="app-window" id="s2-window">
+        <div class="app-topbar">
+          <div class="app-brand">
+            <div class="app-badge">CB</div>
+            <span>ChatBook Studio</span>
+            <span class="r2-pill">Cloudflare R2 Ready</span>
+            <span class="save-pill">Saved ✓</span>
+          </div>
+          <div class="app-tabs">
+            <div class="app-tab">Cover</div>
+            <div class="app-tab">Dedication &amp; Blank Page</div>
+            <div class="app-tab active">Chat</div>
+            <div class="app-tab">Memories</div>
+          </div>
+          <div class="app-actions">
+            <div class="app-btn" id="s2-import-btn">Import ZIP / Chat</div>
+            <div class="app-btn primary">Print / Save A5 PDF</div>
+          </div>
+        </div>
+
+        <div class="app-stage">
+          <!-- Cursor -->
+          <svg class="cursor-pointer" id="s2-cursor" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M6 3 L26 16 L16.5 18.5 L12.5 28 Z" fill="#1f1d1b" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
+          </svg>
+
+          <!-- Step A: Import progress card -->
+          <div class="import-prompt-card" id="s2-import-card">
+            <div class="import-prompt-title">Drop your chat export</div>
+            <div class="import-prompt-sub">Instagram .zip, .html, .json, CSV, or WhatsApp .txt</div>
+            <div class="progress-bar-box" id="s2-progress-box">
+              <div class="progress-label-row">
+                <span id="s2-progress-text">Uploading voice notes &amp; paginating A5 book...</span>
+                <span id="s2-progress-pct">0%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="s2-progress-fill"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step B: Live 2-Page A5 Spread (Maya & Marcus sample chat) -->
+          <div class="spread-showcase" id="s2-spread">
+            <!-- Left A5 Sheet -->
+            <div class="book-a5 left-sheet">
+              <div class="book-a5-inner">
+                <div class="chat-col">
+                  <div class="date-pill">2026-04-19</div>
+                  <div class="bubble left">
+                    <div class="b-sender maya">Maya</div>
+                    <div>Good morning! Are you ready for the road trip today?</div>
+                    <div class="b-time">09:12</div>
+                  </div>
+                  <div class="bubble right">
+                    <div class="b-sender marcus">Marcus</div>
+                    <div>Almost! Just packing the camera and snacks.</div>
+                    <div class="b-time">09:13</div>
+                  </div>
+                  <div class="bubble left">
+                    <div class="b-sender maya">Maya</div>
+                    <div>Do not forget the aux cable this time 😂</div>
+                    <div class="b-time">09:14</div>
+                  </div>
+                  <div class="bubble right">
+                    <div class="b-sender marcus">Marcus</div>
+                    <div>Listen to this playlist preview:</div>
+                    <div class="qr-mini-card">
+                      <div class="qr-box" data-qr-placeholder="1"></div>
+                      <div>
+                        <div class="qr-title">🎤 Voice Note</div>
+                        <div class="qr-sub">Scan QR to play</div>
+                      </div>
+                    </div>
+                    <div class="b-time">09:15</div>
+                  </div>
+                  <div class="bubble left">
+                    <div class="b-sender maya">Maya</div>
+                    <div>Okay that track is fire 🔥🔥</div>
+                    <div class="b-time">09:18</div>
+                  </div>
+                </div>
+
+                <div class="chat-col">
+                  <div class="bubble right">
+                    <div class="b-sender marcus">Marcus</div>
+                    <div>Check out this coastal spot we have to stop at!</div>
+                    <div class="qr-mini-card">
+                      <div class="qr-box" data-qr-placeholder="2"></div>
+                      <div>
+                        <div class="qr-title">🎬 Shared Reel</div>
+                        <div class="qr-sub">Hidden overlook 20 min off the highway...</div>
+                      </div>
+                    </div>
+                    <div class="b-time">09:22</div>
+                  </div>
+                  <div class="bubble left">
+                    <div class="b-sender maya">Maya</div>
+                    <div>We literally have to print this whole conversation into a book one day.</div>
+                    <div class="b-time">11:42</div>
+                  </div>
+                  <div class="date-pill">2026-04-20</div>
+                  <div class="bubble right">
+                    <div class="b-sender marcus">Marcus</div>
+                    <div>Good news — we just built the exact tool to do it.</div>
+                    <div class="b-time">20:05</div>
+                  </div>
+                  <div class="bubble left">
+                    <div class="b-sender maya">Maya</div>
+                    <div>With the 2-column compact layout and QR codes for voice notes?</div>
+                    <div class="b-time">20:06</div>
+                  </div>
+                </div>
+              </div>
+              <div class="page-num">1</div>
+            </div>
+
+            <!-- Right A5 Sheet -->
+            <div class="book-a5">
+              <div class="book-a5-inner">
+                <div class="chat-col">
+                  <div class="bubble right">
+                    <div class="b-sender marcus">Marcus</div>
+                    <div>Yep! Drop your Instagram ZIP and videos &amp; voice notes store automatically on Cloudflare R2.</div>
+                    <div class="b-time">20:07</div>
+                  </div>
+                  <div class="bubble right">
+                    <div class="b-sender marcus">Marcus</div>
+                    <div>Quick clip from the sunset overlook!</div>
+                    <div class="qr-mini-card">
+                      <div class="qr-box" data-qr-placeholder="3"></div>
+                      <div>
+                        <div class="qr-title">🎬 Video Clip</div>
+                        <div class="qr-sub">Scan QR to play</div>
+                      </div>
+                    </div>
+                    <div class="b-time">20:11</div>
+                  </div>
+                  <div class="bubble left">
+                    <div class="b-sender maya">Maya</div>
+                    <div>Wait—scanning the printed book opens a clean mobile video player?</div>
+                    <div class="b-time">20:13</div>
+                  </div>
+                  <div class="bubble right">
+                    <div class="b-sender marcus">Marcus</div>
+                    <div>Instant playback on iPhone &amp; Android. Zero broken links.</div>
+                    <div class="b-time">20:14</div>
+                  </div>
+                </div>
+
+                <div class="chat-col">
+                  <div class="date-pill">2026-04-21</div>
+                  <div class="bubble left">
+                    <div class="b-sender maya">Maya</div>
+                    <div>Can we add a lined dedication page and our Polaroid memories at the end?</div>
+                    <div class="b-time">08:30</div>
+                  </div>
+                  <div class="bubble right">
+                    <div class="b-sender marcus">Marcus</div>
+                    <div>Already done. Plus floral edge borders and full-bleed A5 PDF export.</div>
+                    <div class="b-time">08:31</div>
+                  </div>
+                  <div class="bubble left">
+                    <div class="b-sender maya">Maya</div>
+                    <div>This is officially the best gift idea ever.</div>
+                    <div class="b-time">08:33</div>
+                  </div>
+                </div>
+              </div>
+              <div class="page-num">2</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scene2-caption-bar" id="s2-caption">
+        <span>2-Column A5 Spreads</span>
+        <span>·</span>
+        <span>Scannable R2 QR Codes</span>
+        <span>·</span>
+        <span>Auto-Saved Locally</span>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SCENE 3 — KEEPSAKE TRIO (8.74s -> 15.84s)
+         ============================================================ -->
+    <section class="scene" id="scene-3">
+      <div class="trio-header" id="s3-header">
+        <h2 class="trio-title">More than chat logs. A keepsake book.</h2>
+        <div class="trio-sub">Custom covers, floral borders, dedication video QRs, and scattered Polaroid memories.</div>
+      </div>
+
+      <div class="trio-row">
+        <!-- Sheet 1: Front Cover -->
+        <div class="trio-sheet-wrap" id="s3-card-1">
+          <div class="keepsake-a5 cover-sheet">
+            <!-- Real Rose Gold Botanical SVG border from ChatBook Studio -->
+            <svg class="scene-frame-svg" viewBox="0 0 148 210" preserveAspectRatio="none" aria-hidden="true">
+              <rect x="5.5" y="5.5" width="137" height="199" rx="2" fill="none" stroke="#b77b6f" stroke-width="1"/>
+              <rect x="8" y="8" width="132" height="194" rx="1" fill="none" stroke="#b77b6f" stroke-width="0.45" opacity="0.8"/>
+              <g fill="none" stroke="#b77b6f" stroke-width="0.9" stroke-linecap="round">
+                <path d="M 6 24 C 10 14 16 9 28 6"/><circle cx="11" cy="11" r="1.5" fill="#b77b6f"/>
+                <path d="M 142 24 C 138 14 132 9 120 6"/><circle cx="137" cy="11" r="1.5" fill="#b77b6f"/>
+                <path d="M 6 186 C 10 196 16 201 28 204"/><circle cx="11" cy="199" r="1.5" fill="#b77b6f"/>
+                <path d="M 142 186 C 138 196 132 201 120 204"/><circle cx="137" cy="199" r="1.5" fill="#b77b6f"/>
+              </g>
+            </svg>
+            <div class="cover-title">Our Chat Story</div>
+            <div class="cover-subtitle">Instagram Memories • 2026</div>
+            <div class="cover-art-frame">
+              <svg viewBox="0 0 240 240" width="240" height="240" aria-hidden="true">
+                <defs>
+                  <linearGradient id="covSunset" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#f9a8d4"/>
+                    <stop offset="52%" stop-color="#fed7aa"/>
+                    <stop offset="100%" stop-color="#c084fc"/>
+                  </linearGradient>
+                </defs>
+                <rect width="240" height="240" fill="url(#covSunset)"/>
+                <circle cx="120" cy="112" r="44" fill="#fff7ed" opacity="0.92"/>
+                <path d="M0 165 Q65 135 128 158 T240 150 L240 240 L0 240 Z" fill="#6d1b7b" opacity="0.45"/>
+                <path d="M0 185 Q80 160 160 182 T240 176 L240 240 L0 240 Z" fill="#4a0e54" opacity="0.72"/>
+              </svg>
+            </div>
+          </div>
+          <div class="trio-label">Front &amp; Back Covers</div>
+        </div>
+
+        <!-- Sheet 2: Lined Dedication + Personal Video QR -->
+        <div class="trio-sheet-wrap" id="s3-card-2">
+          <div class="keepsake-a5 ded-sheet">
+            <div class="ded-note">
+              For every late-night laugh,<br/>
+              voice note, and memory<br/>
+              we never want to lose.<br/><br/>
+              — Always &amp; forever.
+            </div>
+            <div class="ded-qr-box">
+              <div class="ded-qr-svg" data-qr-placeholder="4"></div>
+              <div>
+                <div class="ded-qr-title">Scan to watch a special message for you ❤️</div>
+                <div class="ded-qr-sub">Point your phone camera at the QR code to play</div>
+              </div>
+            </div>
+          </div>
+          <div class="trio-label">Lined Dedication + Video QR</div>
+        </div>
+
+        <!-- Sheet 3: Scattered Polaroid Memories -->
+        <div class="trio-sheet-wrap" id="s3-card-3">
+          <div class="keepsake-a5 mem-sheet">
+            <div class="mem-pill-title">Our Favorite Memories</div>
+            <div class="mem-grid">
+              <div class="polaroid" style="transform: rotate(-2.4deg);">
+                <div class="polaroid-tape" style="background: rgba(244, 182, 210, 0.78);"></div>
+                <div class="polaroid-img">
+                  <svg viewBox="0 0 200 180" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <rect width="200" height="180" fill="#fde68a"/>
+                    <circle cx="145" cy="52" r="28" fill="#fb923c"/>
+                    <path d="M0 120 Q55 86 115 112 T200 105 L200 180 L0 180 Z" fill="#0e7490"/>
+                    <path d="M0 142 Q75 124 140 144 T200 138 L200 180 L0 180 Z" fill="#155e75"/>
+                  </svg>
+                </div>
+                <div class="polaroid-cap">Coastal overlook</div>
+              </div>
+
+              <div class="polaroid" style="transform: rotate(2.1deg);">
+                <div class="polaroid-tape" style="background: rgba(196, 181, 253, 0.78);"></div>
+                <div class="polaroid-img">
+                  <svg viewBox="0 0 200 180" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <rect width="200" height="180" fill="#1e1b4b"/>
+                    <circle cx="48" cy="40" r="3" fill="#fef08a"/><circle cx="140" cy="34" r="2.5" fill="#fef08a"/>
+                    <circle cx="168" cy="64" r="3.5" fill="#fef08a"/><circle cx="95" cy="56" r="2" fill="#fef08a"/>
+                    <path d="M0 132 L64 88 L124 128 L166 96 L200 126 L200 180 L0 180 Z" fill="#312e81"/>
+                  </svg>
+                  <div class="vid-badge">▶ VIDEO</div>
+                </div>
+                <div class="mem-qr-strip">
+                  <div class="mem-qr-svg" data-qr-placeholder="5"></div>
+                  <div>
+                    <div class="qr-title">Scan to Watch</div>
+                    <div class="qr-sub">Road trip clip</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="polaroid" style="transform: rotate(1.8deg);">
+                <div class="polaroid-tape" style="background: rgba(167, 243, 208, 0.78);"></div>
+                <div class="polaroid-img">
+                  <svg viewBox="0 0 200 180" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <rect width="200" height="180" fill="#fce7f3"/>
+                    <circle cx="100" cy="90" r="46" fill="#f472b6" opacity="0.4"/>
+                    <circle cx="100" cy="90" r="26" fill="#6d1b7b" opacity="0.55"/>
+                  </svg>
+                </div>
+                <div class="polaroid-cap">Coffee stop</div>
+              </div>
+
+              <div class="polaroid" style="transform: rotate(-1.9deg);">
+                <div class="polaroid-tape" style="background: rgba(254, 215, 170, 0.82);"></div>
+                <div class="polaroid-img">
+                  <svg viewBox="0 0 200 180" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <rect width="200" height="180" fill="#d1fae5"/>
+                    <circle cx="72" cy="68" r="24" fill="#34d399"/>
+                    <circle cx="128" cy="108" r="34" fill="#059669" opacity="0.72"/>
+                  </svg>
+                </div>
+                <div class="polaroid-cap">Best weekend</div>
+              </div>
+            </div>
+          </div>
+          <div class="trio-label">Scattered Polaroid Memories</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SCENE 4 — OUTRO / PAYOFF (15.84s -> 20.00s)
+         ============================================================ -->
+    <section class="scene" id="scene-4">
+      <!-- Real Lavender Daisies frame adapted from ChatBook Studio -->
+      <svg class="scene-frame-svg" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M 88 540 C 84 360 92 200 88 64 C 580 58 1340 66 1832 60 C 1840 360 1828 720 1836 1016 C 1420 1022 920 1012 420 1018" fill="none" stroke="#1f1d1b" stroke-width="5" stroke-linecap="round" opacity="0.82"/>
+        <path d="M 110 530 C 106 360 114 210 110 86 C 580 80 1330 88 1810 82 C 1818 360 1806 710 1814 994 C 1410 1000 920 990 435 996" fill="none" stroke="#1f1d1b" stroke-width="2.2" stroke-dasharray="10 9" stroke-linecap="round" opacity="0.75"/>
+        <!-- Stems & Lavender Daisies in bottom-left -->
+        <g stroke="#1f1d1b" stroke-width="3.2" stroke-linecap="round">
+          <path d="M 210 1080 C 210 960 216 860 210 760" fill="none"/>
+          <path d="M 335 1080 C 332 995 335 925 332 860" fill="none"/>
+          <path d="M 210 955 C 170 940 160 912 198 914 Z" fill="#4f9d5a"/>
+          <path d="M 212 885 C 252 870 262 842 222 844 Z" fill="#4f9d5a"/>
+          <path d="M 335 998 C 372 984 382 958 344 960 Z" fill="#4f9d5a"/>
+        </g>
+        <g transform="translate(210,720) scale(5.4)" stroke="#1f1d1b" stroke-width="0.6">
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(0)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(30)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(60)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(90)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(120)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(150)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(180)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(210)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(240)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(270)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(300)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(330)"/>
+          <circle cx="0" cy="0" r="4.2" fill="#f7c6d0"/>
+        </g>
+        <g transform="translate(332,855) scale(3.9)" stroke="#1f1d1b" stroke-width="0.7">
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(15)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(45)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(75)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(105)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(135)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(165)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(195)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(225)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(255)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(285)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#c2b8f0" transform="rotate(315)"/>
+          <ellipse cx="0" cy="-12" rx="3.2" ry="9" fill="#b7aceb" transform="rotate(345)"/>
+          <circle cx="0" cy="0" r="4.2" fill="#f7c6d0"/>
+        </g>
+      </svg>
+
+      <div class="outro-stack">
+        <div class="outro-brand-row" id="s4-brand">
+          <div class="outro-badge">CB</div>
+          <div class="outro-name">ChatBook Studio</div>
+        </div>
+        <div class="outro-tagline" id="s4-tagline">Turn your chats into a book you can hold.</div>
+        <div class="outro-caps" id="s4-caps">
+          <span>Instagram &amp; WhatsApp</span>
+          <span>·</span>
+          <span>Cloudflare R2 QR Playback</span>
+          <span>·</span>
+          <span>Full-Bleed A5 PDF</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Render crisp deterministic vector QR graphics into all QR placeholders
+    (function populateQrVectors() {
+      function makeQrSvg(seed) {
+        const size = 21;
+        const rects = [];
+        function finder(ox, oy) {
+          for (let y = 0; y < 7; y++) {
+            for (let x = 0; x < 7; x++) {
+              const border = x === 0 || y === 0 || x === 6 || y === 6;
+              const center = x >= 2 && x <= 4 && y >= 2 && y <= 4;
+              if (border || center) {
+                rects.push(`<rect x="${ox + x}" y="${oy + y}" width="1" height="1"/>`);
+              }
+            }
+          }
+        }
+        finder(0, 0);
+        finder(14, 0);
+        finder(0, 14);
+        let h = seed * 2654435761;
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const inFinder = (x < 8 && y < 8) || (x >= 13 && y < 8) || (x < 8 && y >= 13);
+            if (inFinder) continue;
+            h = (h ^ (x * 73856093) ^ (y * 19349663)) >>> 0;
+            if ((h & 1) === 1) {
+              rects.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`);
+            }
+          }
+        }
+        return `<svg viewBox="-1 -1 23 23" width="100%" height="100%" fill="#1f1d1b" xmlns="http://www.w3.org/2000/svg">${rects.join('')}</svg>`;
+      }
+      document.querySelectorAll('[data-qr-placeholder]').forEach(el => {
+        el.innerHTML = makeQrSvg(Number(el.dataset.qrPlaceholder) || 1);
+      });
+    })();
+
+    // Deterministic master GSAP timeline (20.00s @ 30fps)
+    const DURATION = 20;
+    const BPM = 109.96;
+
+    // Subtle deterministic beat-phase editorial glow breathing (pure function of timeline time)
+    function updateAmbientGlow(t) {
+      const glow = document.getElementById('ambient-glow');
+      if (!glow) return;
+      const beatPhase = (t * BPM) / 60;
+      const pulse = 0.5 + 0.5 * Math.cos(beatPhase * Math.PI * 2);
+      glow.style.opacity = String((0.68 + pulse * 0.14).toFixed(3));
+    }
+
+    const tl = gsap.timeline({
+      paused: true,
+      onUpdate: () => updateAmbientGlow(tl.time())
+    });
+
+    // Anchor exact 20.00s duration so Hyperframes seeks cleanly to 20s
+    tl.to({}, { duration: DURATION }, 0);
+
+    // Initial states
+    gsap.set('.scene', { display: 'none', opacity: 0 });
+    gsap.set('#scene-1', { display: 'flex', opacity: 1 });
+    gsap.set(['#s1-kicker', '#s1-line1', '#s1-line2', '#s1-zip'], { opacity: 0, y: 26 });
+
+    gsap.set('#s2-window', { opacity: 0, scale: 0.96, y: 24 });
+    gsap.set('#s2-cursor', { x: 1120, y: 420, opacity: 0 });
+    gsap.set('#s2-import-card', { opacity: 1, scale: 1 });
+    gsap.set('#s2-progress-box', { opacity: 0, y: 12 });
+    gsap.set('#s2-spread', { opacity: 0, scale: 0.95, y: 28 });
+    gsap.set('#s2-caption', { opacity: 0, y: 18 });
+
+    gsap.set('#s3-header', { opacity: 0, y: 22 });
+    gsap.set(['#s3-card-1', '#s3-card-2', '#s3-card-3'], { opacity: 0, y: 44, scale: 0.95 });
+
+    gsap.set(['#s4-brand', '#s4-tagline', '#s4-caps'], { opacity: 0, y: 26 });
+
+    // ------------------------------------------------------------
+    // SCENE 1 — HOOK (0.00s -> 3.82s)
+    // ------------------------------------------------------------
+    tl.to('#s1-kicker', { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.12);
+    tl.to('#s1-line1', { opacity: 1, y: 0, duration: 0.50, ease: 'power3.out' }, 0.30);
+    tl.to('#s1-line2', { opacity: 1, y: 0, duration: 0.50, ease: 'power3.out' }, 1.45);
+    // beat-grid: 2.19s
+    tl.to('#s1-zip', { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 2.19);
+
+    // Clean exit Scene 1 -> Scene 2
+    tl.to('#scene-1', { opacity: 0, duration: 0.32, ease: 'power2.inOut' }, 3.50);
+    tl.set('#scene-1', { display: 'none' }, 3.82);
+
+    // ------------------------------------------------------------
+    // SCENE 2 — LIVE APP FLOW (3.82s -> 8.74s)
+    // ------------------------------------------------------------
+    tl.set('#scene-2', { display: 'flex' }, 3.82);
+    tl.to('#scene-2', { opacity: 1, duration: 0.32, ease: 'power2.out' }, 3.82);
+    tl.to('#s2-window', { opacity: 1, scale: 1, y: 0, duration: 0.50, ease: 'power3.out' }, 3.88);
+
+    // Simulated cursor glides to "Import ZIP / Chat" button & clicks on beat 4.91s
+    tl.to('#s2-cursor', { opacity: 1, duration: 0.2 }, 4.25);
+    tl.to('#s2-cursor', { x: 1410, y: 38, duration: 0.58, ease: 'power2.inOut' }, 4.30);
+    // beat-grid: 4.91s (click)
+    tl.to('#s2-cursor', { scale: 0.85, duration: 0.08, yoyo: true, repeat: 1 }, 4.91);
+    tl.to('#s2-import-btn', { backgroundColor: '#f5e6f8', borderColor: '#6d1b7b', color: '#6d1b7b', duration: 0.14 }, 4.91);
+
+    // Progress bar fills 0 -> 100%
+    const progObj = { pct: 0 };
+    tl.to('#s2-progress-box', { opacity: 1, y: 0, duration: 0.25, ease: 'power2.out' }, 5.02);
+    tl.to('#s2-progress-fill', { width: '100%', duration: 0.82, ease: 'power2.inOut' }, 5.06);
+    tl.to(progObj, {
+      pct: 100,
+      duration: 0.82,
+      ease: 'power2.inOut',
+      onUpdate: () => {
+        const el = document.getElementById('s2-progress-pct');
+        if (el) el.textContent = `${Math.round(progObj.pct)}%`;
+      }
+    }, 5.06);
+
+    // beat-grid: 6.00s — Import prompt fades out, real 2-page A5 spread slides in
+    tl.to(['#s2-import-card', '#s2-cursor'], { opacity: 0, scale: 0.96, duration: 0.28, ease: 'power2.in' }, 5.88);
+    tl.to('#s2-spread', { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: 'power3.out' }, 6.00);
+    tl.to('#s2-caption', { opacity: 1, y: 0, duration: 0.40, ease: 'power3.out' }, 6.32);
+
+    // Clean exit Scene 2 -> Scene 3
+    tl.to('#scene-2', { opacity: 0, duration: 0.30, ease: 'power2.inOut' }, 8.44);
+    tl.set('#scene-2', { display: 'none' }, 8.74);
+
+    // ------------------------------------------------------------
+    // SCENE 3 — KEEPSAKE TRIO (8.74s -> 15.84s)
+    // ------------------------------------------------------------
+    tl.set('#scene-3', { display: 'flex' }, 8.74);
+    // beat-locked: 8.74s (strong cue — Cover lands)
+    tl.to('#scene-3', { opacity: 1, duration: 0.30, ease: 'power2.out' }, 8.74);
+    tl.to('#s3-header', { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 8.76);
+    tl.to('#s3-card-1', { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'power3.out' }, 8.78);
+
+    // beat-grid: 10.93s (Lined Dedication + Video QR lands)
+    tl.to('#s3-card-2', { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'power3.out' }, 10.93);
+
+    // beat-locked: 13.11s (strong cue — Scattered Polaroid Memories lands)
+    tl.to('#s3-card-3', { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: 'power3.out' }, 13.11);
+
+    // Hold full trio settled through 15.54s (best poster frame at 14.60s!)
+    tl.to('#scene-3', { opacity: 0, duration: 0.30, ease: 'power2.inOut' }, 15.54);
+    tl.set('#scene-3', { display: 'none' }, 15.84);
+
+    // ------------------------------------------------------------
+    // SCENE 4 — OUTRO / PAYOFF (15.84s -> 20.00s)
+    // ------------------------------------------------------------
+    tl.set('#scene-4', { display: 'flex' }, 15.84);
+    tl.to('#scene-4', { opacity: 1, duration: 0.34, ease: 'power2.out' }, 15.84);
+    tl.to('#s4-brand', { opacity: 1, y: 0, duration: 0.55, ease: 'power3.out' }, 16.05);
+    // beat-locked: 17.47s (strong cue — Final tagline payoff)
+    tl.to('#s4-tagline', { opacity: 1, y: 0, duration: 0.50, ease: 'power3.out' }, 17.47);
+    // beat-grid: 18.02s
+    tl.to('#s4-caps', { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 18.02);
+
+    // Register timeline with Hyperframes runtime registry (key must match data-composition-id)
+    window.__timelines = window.__timelines || {};
+    window.__timelines["chatbook-studio-brag"] = tl;
+    updateAmbientGlow(0);
+  </script>
+</body>
+</html>
